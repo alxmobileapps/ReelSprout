@@ -428,7 +428,7 @@ function shot(sc,u){const sh=S.shots[sc.i];if(!sh)return;const Lo=layoutOf(sh),c
   if(Lo==='imgLeft'||Lo==='imgRight'){const left=Lo==='imgLeft',iw=W*.52,ix=left?W*.046:W-W*.046-iw,tw=W*.343,tx=left?W*.6:W*.056,by=Math.max(70,200*vy);
     phone(sh,u,sc,ix,by,iw,H-by-Math.max(110,230*vy),false);
     if(cap){const lay=layout(cap,tw,84*k,46*k,7,'head');textDraw(lay,(H-110*vy)/2-lay.h/2,tu,inkCol(),left?tx:tx+tw,left?'left':'right')}}
-  else if(Lo==='overlay'){const pos=sh.ovPos||'top',r=phone(sh,u,sc,70*hx,Math.max(60,170*vy),W-140*hx,H-Math.max(60,170*vy)-botM,cap?pos:null);
+  else if(Lo==='overlay'){const pos=sh.ovPos||'top',r=phone(sh,u,sc,70*hx,Math.max(60,170*vy),W-140*hx,H-Math.max(60,170*vy)-botM,cap&&sh.shade?pos:null);
     if(cap){const lay=layout(cap,r.w-110*k,88*k,56*k,3,'head'),m=Math.max(40*k,r.h*.06),ty=pos==='top'?r.y+m:pos==='center'?r.y+r.h/2-lay.h/2:r.y+r.h-lay.h-m;
       const al=S.tx.align,tx=al==='left'?r.x+55*k:al==='right'?r.x+r.w-55*k:W/2;textDraw(lay,ty,tu,S.tx.col||(S.tx.box?P.chipInk:'#ffffff'),tx,al)}}
   else{const top=Lo==='textTop',cw=CW(),lay=cap?layout(cap,cw,92*k,60*k,3,'head'):null,ch=lay?lay.h:0,gap=70*vy;
@@ -555,7 +555,7 @@ function renderEditor(){const isShot=typeof SEL==='number',o=curOf(SEL),L=o.look
       <label class="f" for="capIn">Caption</label><input class="in" id="capIn" maxlength="70">
       <label class="f">Layout</label>
       <div class="lays">${[['textTop','tt','<i class="t"></i><i></i>'],['textBottom','tb','<i></i><i class="t"></i>'],['imgLeft','il','<i></i><i class="t"></i>'],['imgRight','ir','<i class="t"></i><i></i>'],['overlay','ov','<i></i><i class="t"></i>']].map(([v,c,h])=>`<button type="button" class="lay ${c}" data-l="${v}" aria-label="${LAYOUTS.find(x=>x[0]===v)[1]}">${h}</button>`).join('')}</div>
-      <div data-ov><label class="f">Text position on image</label><div class="seg" data-seg="ovPos"><button type="button" data-v="top">Top</button><button type="button" data-v="center">Center</button><button type="button" data-v="bottom">Bottom</button></div></div>
+      <div data-ov><label class="f">Text position on image</label><div class="seg" data-seg="ovPos"><button type="button" data-v="top">Top</button><button type="button" data-v="center">Center</button><button type="button" data-v="bottom">Bottom</button></div><label class="f">Dark shade behind text</label><div class="seg" data-seg="shade"><button type="button" data-v="0">Off</button><button type="button" data-v="1">On</button></div></div>
       <div data-clip></div>
       <label class="f">Voiceover</label><div class="row" data-vo></div>`;
     const q=x=>ed.querySelector(x);
@@ -564,9 +564,10 @@ function renderEditor(){const isShot=typeof SEL==='number',o=curOf(SEL),L=o.look
       if(a==='l'&&i>0){S.shots.splice(i-1,0,S.shots.splice(i,1)[0]);SEL=i-1}else if(a==='r'&&i<n-1){S.shots.splice(i+1,0,S.shots.splice(i,1)[0]);SEL=i+1}
       else if(a==='x'){S.shots.splice(i,1);SEL=S.shots.length?Math.min(i,S.shots.length-1):'intro'}else return;renderShots();refresh();showScene(idxOf(SEL))});
     const updL=()=>{ed.querySelectorAll('.lay').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.l===sh.layout)));q('[data-ov]').hidden=sh.layout!=='overlay';
-      ed.querySelectorAll('[data-seg=ovPos] button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===sh.ovPos)))};updL();
+      ed.querySelectorAll('[data-seg=ovPos] button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===sh.ovPos)));ed.querySelectorAll('[data-seg=shade] button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===(sh.shade?'1':'0'))))};updL();
     ed.querySelectorAll('.lay').forEach(b=>b.onclick=()=>{sh.layout=b.dataset.l;updL();go()});
     ed.querySelectorAll('[data-seg=ovPos] button').forEach(b=>b.onclick=()=>{sh.ovPos=b.dataset.v;updL();go()});
+    ed.querySelectorAll('[data-seg=shade] button').forEach(b=>b.onclick=()=>{sh.shade=b.dataset.v==='1';updL();refresh();go()});
     if(sh.vid){const dur=sh.vid.duration||0,box=q('[data-clip]');box.innerHTML=`<label class="f">Clip</label><div class="trim"><label>Start <input type="number" min="0" step="0.5"></label><label>Length <input type="number" min="1" step="0.5"></label><span></span></div>`;
       const[stI,lnI]=box.querySelectorAll('input');stI.value=sh.start;stI.max=Math.max(0,dur-1).toFixed(1);lnI.value=sh.len;box.querySelector('span').textContent='of '+dur.toFixed(1)+' s';
       stI.onchange=()=>{sh.start=clamp(+stI.value||0,0,Math.max(0,dur-1));sh.len=Math.min(sh.len,dur-sh.start);lnI.value=sh.len;refresh()};
@@ -599,8 +600,8 @@ function renderEditor(){const isShot=typeof SEL==='number',o=curOf(SEL),L=o.look
       if(o.custom&&await ask('Replace your changes?',`${name} has its own look. Copy ${from}’s look and motion over it?`,[['yes','Copy',1],['no','Cancel']])!=='yes')return;
       copyLook(src,o,SEL);o.custom=true;renderShots();refresh();ensureFont().then(go)}}}
 /* look and motion = theme, text style, background, transition, speed, duration, layout */
-function copyLook(src,o,sel){o.look=cloneLook(src.look);if(src.tr&&sel!=='intro')o.tr=src.tr;if(src.spd&&sel!=='intro')o.spd=src.spd;if(src.dur&&!o.vid)o.dur=src.dur;if(typeof sel==='number'&&src.layout){o.layout=src.layout;o.ovPos=src.ovPos}}
-function sigOf(o){return JSON.stringify([o.look.tpl,o.look.tx,Object.assign({},o.look.bg,{img:!!o.look.bg.img&&o.look.bg.imgName,vid:!!o.look.bg.vid&&o.look.bg.vidName}),o.tr,o.spd,o.vid?0:o.dur,o.layout,o.ovPos])}
+function copyLook(src,o,sel){o.look=cloneLook(src.look);if(src.tr&&sel!=='intro')o.tr=src.tr;if(src.spd&&sel!=='intro')o.spd=src.spd;if(src.dur&&!o.vid)o.dur=src.dur;if(typeof sel==='number'&&src.layout){o.layout=src.layout;o.ovPos=src.ovPos;o.shade=!!src.shade}}
+function sigOf(o){return JSON.stringify([o.look.tpl,o.look.tx,Object.assign({},o.look.bg,{img:!!o.look.bg.img&&o.look.bg.imgName,vid:!!o.look.bg.vid&&o.look.bg.vidName}),o.tr,o.spd,o.vid?0:o.dur,o.layout,o.ovPos,!!o.shade])}
 /* after any edit: scene 1 pushes its look forward; any other screenshot scene edited by hand is marked as its own */
 let propT=0;function afterEdit(){clearTimeout(propT);propT=setTimeout(()=>{if(SEL===0)propagate(false);else if(typeof SEL==='number'){const sh=S.shots[SEL];if(sh&&sh._sig!==undefined&&sigOf(sh)!==sh._sig)sh.custom=true}},250)}
 async function propagate(force){const a=S.shots[0];if(!a||!S.applyNext)return;const sig=sigOf(a);if(!force&&sig===a._sig)return;a._sig=sig;
