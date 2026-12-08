@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ReelSprout</title>
+<link rel="icon" href="/*FAVICON*/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;800&family=Inter:wght@400;600&display=swap">
 <style>/*FONTS*/</style>
@@ -28,14 +29,16 @@ button,input,select{font:inherit;font-size:16px}
 <style>
 .app{display:grid;grid-template-rows:auto auto auto minmax(0,1fr);height:100vh;height:100dvh}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--card)}
-.logo{display:flex;align-items:center;gap:8px;font:800 21px/1 Sora,system-ui,sans-serif;letter-spacing:-.02em}.logo b{color:var(--field)}.logo img{width:30px;height:30px;border-radius:8px}
+.logo{margin:0;line-height:0}.logo img{height:30px;width:auto}.lgD{display:none}
+@media(prefers-color-scheme:dark){.lgL{display:none}.lgD{display:block}}
+:root[data-theme=light] .lgL{display:block}:root[data-theme=light] .lgD{display:none}:root[data-theme=dark] .lgL{display:none}:root[data-theme=dark] .lgD{display:block}
 .exportBtn{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 18px;border:0;border-radius:999px;background:var(--field);color:#fff;font-weight:600;font-size:15px;cursor:pointer}
 .hidden{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .ico{width:18px;height:18px;flex:none}
 </style>
 <div class="app">
 <header class="bar">
-  <div class="logo" id="logo"><img id="logoImg" alt="" hidden><span>Reel<b>Sprout</b></span></div>
+  <h1 class="logo"><img class="lgL" src="/*LOGO_LIGHT*/" alt="ReelSprout"><img class="lgD" src="/*LOGO_DARK*/" alt="ReelSprout"></h1>
   <button class="exportBtn" id="openExport" type="button"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Export</button>
 </header>
 
