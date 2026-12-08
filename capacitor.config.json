@@ -1,5 +1,8 @@
 {
   "appId": "com.alxmobileapps.reelsprout",
   "appName": "ReelSprout",
-  "webDir": "www"
+  "webDir": "www",
+  "android": {
+    "adjustMarginsForEdgeToEdge": "force"
+  }
 }

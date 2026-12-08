@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ReelSprout</title>
 <link rel="icon" href="/*FAVICON*/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -28,11 +28,11 @@ button,input,select{font:inherit;font-size:16px}
 <body>
 <style>
 .app{display:grid;grid-template-rows:auto auto auto minmax(0,1fr);height:100vh;height:100dvh}
-.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--card)}
-.logo{margin:0;line-height:0}.logo img{height:30px;width:auto}.lgD{display:none}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(8px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left));border-bottom:1px solid var(--line);background:var(--card)}
+.logo{margin:0;line-height:0}.logo img{height:26px;width:auto}.lgD{display:none}
 @media(prefers-color-scheme:dark){.lgL{display:none}.lgD{display:block}}
 :root[data-theme=light] .lgL{display:block}:root[data-theme=light] .lgD{display:none}:root[data-theme=dark] .lgL{display:none}:root[data-theme=dark] .lgD{display:block}
-.exportBtn{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 18px;border:0;border-radius:999px;background:var(--field);color:var(--onField);font-weight:600;font-size:15px;cursor:pointer}
+.exportBtn{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border:0;border-radius:999px;background:var(--field);color:var(--onField);font-weight:600;font-size:15px;cursor:pointer}
 .hidden{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .ico{width:18px;height:18px;flex:none}
 </style>
@@ -43,9 +43,11 @@ button,input,select{font:inherit;font-size:16px}
 </header>
 
 <style>
-.stage{background:var(--stageBg);padding:12px 14px 10px;display:grid;gap:10px;justify-items:center;min-width:0}
-#stage{display:block;height:min(34dvh,440px);width:auto;max-width:100%;border-radius:12px;background:#000;box-shadow:0 10px 30px rgba(5,40,30,.22)}
+.stage{background:var(--stageBg);padding:8px 14px;display:grid;gap:8px;justify-items:center;min-width:0}
+#stage{display:block;height:min(28dvh,400px);width:auto;max-width:100%;transition:height .25s;border-radius:12px;background:#000;box-shadow:0 10px 30px rgba(5,40,30,.22)}
 .pbar{display:flex;gap:10px;align-items:center;width:min(100%,560px)}
+.play{width:40px!important;height:40px!important}
+@media(max-width:979px){.app.compact #stage{height:15dvh}.app.compact .fmts{display:none}.app.compact .stage{grid-template-columns:auto minmax(0,1fr);justify-items:start;align-items:center}.app.compact .pbar{width:100%}}
 .play{width:44px;height:44px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);cursor:pointer;flex:none;display:grid;place-items:center}
 #scrub{flex:1;accent-color:var(--field)}
 .time{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:13px;color:var(--mut)}
@@ -64,8 +66,8 @@ button,input,select{font:inherit;font-size:16px}
 </section>
 
 <style>
-.strip{display:flex;gap:8px;overflow-x:auto;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--card);scrollbar-width:thin}
-.tile{flex:none;position:relative;width:54px;height:80px;border-radius:10px;border:2px solid transparent;background:var(--bg);cursor:pointer;padding:0;overflow:hidden;color:var(--ink)}
+.strip{display:flex;gap:8px;overflow-x:auto;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--card);scrollbar-width:thin}
+.tile{flex:none;position:relative;width:46px;height:68px;border-radius:10px;border:2px solid transparent;background:var(--bg);cursor:pointer;padding:0;overflow:hidden;color:var(--ink)}
 .tile canvas,.tile img{width:100%;height:100%;object-fit:cover;display:block}
 .tile span{position:absolute;left:4px;bottom:4px;min-width:18px;padding:1px 5px;border-radius:6px;background:rgba(0,0,0,.62);color:#fff;font-size:11px;font-weight:600;line-height:16px}
 .tile[aria-current=true]{border-color:var(--field)}
@@ -80,9 +82,9 @@ button,input,select{font:inherit;font-size:16px}
 <style>
 .side{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
 .tabs{order:2;display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);background:var(--card);padding-bottom:env(safe-area-inset-bottom)}
-.tab{min-height:58px;border:0;background:none;color:var(--mut);font:600 12px/1.2 Inter,system-ui,sans-serif;display:grid;justify-items:center;align-content:center;gap:4px;cursor:pointer}
+.tab{min-height:54px;border:0;background:none;color:var(--mut);font:600 12px/1.2 Inter,system-ui,sans-serif;display:grid;justify-items:center;align-content:center;gap:4px;cursor:pointer}
 .tab svg{width:22px;height:22px}.tab[aria-selected=true]{color:var(--field)}
-.panel{overflow:auto;padding:16px 16px 28px;min-height:0}
+.panel{overflow:auto;padding:14px max(16px,env(safe-area-inset-right)) 28px max(16px,env(safe-area-inset-left));min-height:0;overscroll-behavior:contain}
 .pane{display:grid;gap:4px;max-width:640px}
 .pane h2{font-size:19px;margin:2px 0 2px}.hint{color:var(--mut);font-size:14px;margin:0 0 8px}
 label.f{display:block;font-weight:600;font-size:13px;margin:12px 0 6px;color:var(--mut)}
@@ -585,6 +587,9 @@ function renderEditor(){$('#ed-intro').hidden=SEL!=='intro';$('#ed-end').hidden=
 /* tabs + export sheet */
 function openTab(k){document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.p===k)));document.querySelectorAll('.pane').forEach(p=>p.hidden=p.id!=='pane-'+k)}
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>openTab(b.dataset.p));
+/* phones: the preview shrinks while you scroll the options, and grows back at the top or when tapped */
+{const app=$('.app'),pn=$('.panel');let last=0;pn.addEventListener('scroll',()=>{const y=pn.scrollTop;if(y>40&&y>last)app.classList.add('compact');else if(y<8)app.classList.remove('compact');last=y},{passive:true});
+  cv.addEventListener('click',()=>{if(app.classList.contains('compact')){app.classList.remove('compact');pn.scrollTop=0}})}
 $('#openExport').onclick=()=>{stop();$('#sheet').hidden=false;$('#adHint').hidden=!NATIVE;updFmtUI()};$('#closeExport').onclick=()=>{$('#sheet').hidden=true};
 $('#sheet').onclick=e=>{if(e.target.id==='sheet'&&!$('#render').disabled)$('#sheet').hidden=true};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden&&!$('#render').disabled)$('#sheet').hidden=true});
