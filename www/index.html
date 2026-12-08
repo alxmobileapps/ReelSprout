@@ -274,10 +274,14 @@ label.f{display:block;font-weight:600;font-size:13px;margin:12px 0 6px;color:var
   .app{grid-template-columns:70px minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"bar bar" "stage stage" "strip panel" "music music"}
   .app .bar{grid-area:bar}.app .side{display:contents}.app .musicBar{grid-area:music}.app .panel{grid-area:panel}
   .app .stage{grid-area:stage;grid-template-columns:auto minmax(0,1fr);justify-items:stretch;align-items:center;gap:6px 12px;padding:8px 12px}
-  #stage{grid-row:1/3;height:min(19dvh,190px);max-width:46vw;justify-self:start}
+  #stage{grid-row:1/3;height:auto;width:min(46vw,calc(min(19dvh,190px) * var(--ar,.5625)));justify-self:start}
   .app .pbar{width:100%;align-self:end}.app .fmts{align-self:start;flex-wrap:wrap;gap:5px}.app .fmts button{min-height:32px;padding:0 10px;font-size:13px}
   .app .strip{grid-area:strip;flex-direction:column;align-items:center;overflow-x:hidden;overflow-y:auto;border-bottom:0;border-right:1px solid var(--line);padding:10px 0}
   .app .tile{width:50px;height:74px}.app .tile.txt,.app .tile.add{height:50px}
+  #stage{cursor:zoom-in}
+  /* tap the preview to see it big; tap again to go back */
+  .app.big{grid-template-rows:auto minmax(0,1fr) 0 auto}.app.big .stage{grid-template-columns:1fr;justify-items:center;align-content:center;padding:12px}
+  .app.big #stage{grid-row:auto;height:auto;width:min(100%,calc(min(64dvh,760px) * var(--ar,.5625)));justify-self:center;cursor:zoom-out}.app.big .strip,.app.big .panel{display:none}
 }</style>
 <div class="sheetWrap" id="askWrap" hidden><div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="askT"><h2 id="askT" style="font-size:19px"></h2><p class="monNote" id="askM"></p><div id="askB" style="display:grid;gap:8px"></div></div></div>
 <div class="sheetWrap" id="sheet" hidden>
@@ -478,7 +482,7 @@ function paint(g,sc,u,t){const prev=cx;cx=g;if(g!==main){g.setTransform(Q,0,0,Q,
   if(sc.k==='intro')intro(sc,u);else if(sc.k==='shot')shot(sc,u);else outro(sc,u)});cx=prev}
 const LA={c:document.createElement('canvas')},LB={c:document.createElement('canvas')};for(const l of[LA,LB])l.g=l.c.getContext('2d');
 /* canvas pixels = logical size × Q (preview runs at half size; render at the chosen quality) */
-function applyQ(q){Q=q;const pw=Math.round(W*Q),ph=Math.round(H*Q);for(const c of[cv,LA.c,LB.c])if(c.width!==pw||c.height!==ph){c.width=pw;c.height=ph}cv.style.aspectRatio=W+'/'+H}
+function applyQ(q){Q=q;const pw=Math.round(W*Q),ph=Math.round(H*Q);for(const c of[cv,LA.c,LB.c])if(c.width!==pw||c.height!==ph){c.width=pw;c.height=ph}cv.style.aspectRatio=W+'/'+H;cv.style.setProperty('--ar',W/H)}
 function put(img,x=0,y=0,s=1,rot=0,a=1){cx.save();cx.globalAlpha=a;cx.translate(W/2+x,H/2+y);if(rot)cx.rotate(rot);if(s!==1)cx.scale(s,s);cx.drawImage(img,-W/2,-H/2,W,H);cx.restore()}
 function composite(tr,p,a,b){const e=eIO(p);
   switch(tr){
@@ -626,6 +630,7 @@ async function propagate(force){const a=S.shots[0];if(!a||!S.applyNext)return;co
 function ask(title,msg,btns){return new Promise(res=>{const w=$('#askWrap');$('#askT').textContent=title;$('#askM').textContent=msg;const b=$('#askB');b.textContent='';
   btns.forEach(([v,l,pri])=>{const x=document.createElement('button');x.type='button';x.className=pri?'render':'render alt';x.textContent=l;x.onclick=()=>{w.hidden=true;res(v)};b.append(x)});w.hidden=false;b.firstElementChild.focus()})}
 /* export sheet */
+cv.addEventListener('click',()=>{if(innerWidth<980)$('.app').classList.toggle('big')});
 $('#openExport').onclick=()=>{stop();$('#sheet').hidden=false;$('#adHint').hidden=!NATIVE;updFmtUI()};$('#closeExport').onclick=()=>{$('#sheet').hidden=true};
 $('#sheet').onclick=e=>{if(e.target.id==='sheet'&&!$('#render').disabled)$('#sheet').hidden=true};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden&&!$('#render').disabled)$('#sheet').hidden=true});
