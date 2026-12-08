@@ -279,6 +279,7 @@ label.f{display:block;font-weight:600;font-size:13px;margin:12px 0 6px;color:var
   .app .strip{grid-area:strip;flex-direction:column;align-items:center;overflow-x:hidden;overflow-y:auto;border-bottom:0;border-right:1px solid var(--line);padding:10px 0}
   .app .tile{width:50px;height:74px}.app .tile.txt,.app .tile.add{height:50px}
 }</style>
+<div class="sheetWrap" id="askWrap" hidden><div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="askT"><h2 id="askT" style="font-size:19px"></h2><p class="monNote" id="askM"></p><div id="askB" style="display:grid;gap:8px"></div></div></div>
 <div class="sheetWrap" id="sheet" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="exH">
     <div class="shTop"><h2 id="exH">Export</h2><button class="ib" id="closeExport" type="button" aria-label="Close"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -317,7 +318,7 @@ const DEF_TX=Object.assign({},S.tx,{size:'s'}),DEF_BG=Object.assign({},S.bg);
 function newLook(o){return{tpl:'pop',tx:Object.assign({},DEF_TX,o||{}),bg:Object.assign({},DEF_BG)}}
 function cloneLook(l){return{tpl:l.tpl,tx:Object.assign({},l.tx),bg:Object.assign({},l.bg)}}
 S.intro={on:true,dur:2.5,spd:'normal',look:newLook({size:'m'})};S.end={on:true,dur:3,tr:'slide',spd:'normal',look:newLook({size:'m'})};
-S.tx=S.intro.look.tx;S.bg=S.intro.look.bg;
+S.tx=S.intro.look.tx;S.bg=S.intro.look.bg;S.applyNext=true;S.applyMode='';
 const TPL={
   pop:{a:'#ff4d6d',b:'#ffb347',ink:'#ffffff',acc:'#2b1846',chip:'#ffffff',chipInk:'#2b1846',shape:'rgba(255,255,255,.14)'},
   clean:{a:'#f5f7fc',b:'#d3dfff',ink:'#12151f',acc:'#3557ff',chip:'#3557ff',chipInk:'#ffffff',shape:'rgba(53,87,255,.09)'},
@@ -458,7 +459,7 @@ function outro(sc,u){const k=KU(),cw=CW(),n=layout(S.name||'Your App',cw,104*k,6
 
 /* every scene owns its options; new ones start at the first item of each list */
 const DURS=[[2.5,'2.5 s'],[1.5,'1.5 s'],[2,'2 s'],[3,'3 s'],[3.5,'3.5 s'],[4,'4 s'],[5,'5 s'],[6,'6 s'],[8,'8 s']];
-function sceneInit(sh){if(!sh.layout){sh.layout=LAYOUTS[0][0];sh.ovPos='top';sh.tr=TRANS[0][0];sh.spd=SPEEDS[0][0]}
+function sceneInit(sh){if(sh.layout&&sh.look&&sh._sig===undefined)sh._sig=sigOf(sh);if(!sh.layout){sh.layout=LAYOUTS[0][0];sh.ovPos='top';sh.tr=TRANS[0][0];sh.spd=SPEEDS[0][0]}
   if(!sh.look){const o=sh.txo;sh.look=newLook(o?{font:o.font,anim:o.anim,size:o.size,col:o.col}:null);delete sh.txo}if(!sh.dur)sh.dur=DURS[0][0]}
 function scenes(){S.shots.forEach(sceneInit);const L=[];if(S.intro.on)L.push({k:'intro',d:S.intro.dur});
   S.shots.forEach((s,i)=>L.push({k:'shot',d:Math.max(s.vid?Math.max(1,s.len):s.dur,s.vo?s.vo.duration+.7:0),i}));
@@ -535,7 +536,7 @@ async function syncVid(t,exact){const want=new Map();
 /* ---------- UI binding ---------- */
 function fmt(s){s=Math.max(0,s);return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')}
 const scrub=$('#scrub');
-function refresh(){TL=scenes();scrub.max=TL.total.toFixed(2);if(+scrub.value>TL.total)scrub.value=TL.total;$('#time').textContent=fmt(+scrub.value)+' / '+fmt(TL.total);if(!playing)draw(+scrub.value);if(S.fmt==='appstore')fmtNote()}
+function refresh(){TL=scenes();afterEdit();scrub.max=TL.total.toFixed(2);if(+scrub.value>TL.total)scrub.value=TL.total;$('#time').textContent=fmt(+scrub.value)+' / '+fmt(TL.total);if(!playing)draw(+scrub.value);if(S.fmt==='appstore')fmtNote()}
 function dropSample(){if(!S.sample)return;S.sample=false;$('#sampleNote').hidden=true;if(!S.iconUser){S.icon=null;$('#iconPrev').removeAttribute('src')}}
 function nextCap(i){return S.features[i]||GENERIC[i%GENERIC.length]}
 let SEL='intro';
@@ -548,7 +549,7 @@ function curOf(sel){return sel==='intro'?S.intro:sel==='end'?S.end:S.shots[sel]}
 function idxOf(sel){const i=TL.L.findIndex(s=>sel==='intro'?s.k==='intro':sel==='end'?s.k==='outro':s.k==='shot'&&s.i===sel);return i<0?0:i}
 /* point the shared Text style / Background controls at the selected scene's look */
 function bindLook(){const o=curOf(SEL);if(!o||!o.look)return;const L=o.look;S.tx=L.tx;S.bg=L.bg;S.tpl=L.tpl;P=TPL[S.tpl]||TPL.pop;syncControls()}
-function select(sel){SEL=sel;renderShots();showScene(idxOf(sel))}
+function select(sel){if(sel!==SEL)S.applyMode='';SEL=sel;renderShots();showScene(idxOf(sel))}
 function renderShots(){S.shots.forEach(sceneInit);if(typeof SEL==='number'&&SEL>=S.shots.length)SEL=S.shots.length?S.shots.length-1:'intro';bindLook();renderStrip();renderEditor()}
 function renderStrip(){const st=$('#strip');st.textContent='';
   const mk=(cls,lab,cur,fn)=>{const b=document.createElement('button');b.type='button';b.className='tile '+cls;b.setAttribute('aria-current',String(cur));b.setAttribute('aria-label',lab);b.onclick=fn;st.append(b);return b};
@@ -598,12 +599,33 @@ function renderEditor(){const isShot=typeof SEL==='number',o=curOf(SEL),L=o.look
     el.onchange=()=>{o[k]=k==='dur'?+el.value:el.value;refresh();k==='dur'?go():previewCut(me(),Math.max(.7,tdOf(TL.L,me())))}});
   lk.querySelectorAll('select[data-t]').forEach(el=>{const k=el.dataset.t;el.value=L.tx[k];el.onchange=async()=>{L.tx[k]=el.value;if(k==='font')await ensureFont();k==='anim'?previewCut(me(),.2):go()}});
   /* copy the whole look and motion from any other scene */
-  const all=[['intro','Opening'],...S.shots.map((_,k)=>[k,`Scene ${k+1}`]),['end','Ending']].filter(([v])=>v!==SEL),cp=$('#copyBox');cp.className='copy';
-  cp.innerHTML=`<span>Copy look and motion from</span><select>${all.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select><button type="button" class="btn small">Copy</button>`;
-  const cs=cp.querySelector('select');if(isShot&&SEL>0)cs.value=String(SEL-1);
-  cp.querySelector('button').onclick=()=>{const v=cs.value,src=curOf(v==='intro'||v==='end'?v:+v);if(!src)return;
-    o.look=cloneLook(src.look);if(src.tr&&SEL!=='intro')o.tr=src.tr;if(src.spd&&SEL!=='intro')o.spd=src.spd;if(src.dur&&!(isShot&&o.vid))o.dur=src.dur;if(isShot&&src.layout){o.layout=src.layout;o.ovPos=src.ovPos}
-    renderShots();refresh();ensureFont().then(go)}}
+  const cp=$('#copyBox');cp.className='copy';
+  if(SEL===0){/* scene 1 sets the look for the scenes after it */
+    cp.innerHTML=`<label class="chk sm"><input type="checkbox" id="applyNext"> Apply to succeeding scenes</label><span class="fname">Changes here also update scenes 2${S.shots.length>2?'–'+S.shots.length:''}. You’re asked first before a scene you edited yourself is changed.</span>`;
+    const ck=cp.querySelector('#applyNext');ck.checked=S.applyNext;ck.onchange=()=>{S.applyNext=ck.checked;S.applyMode='';if(S.applyNext)propagate(true)}}
+  else{const all=[['intro','Opening'],...S.shots.map((_,k)=>[k,`Scene ${k+1}`]),['end','Ending']].filter(([v])=>v!==SEL);
+    cp.innerHTML=`<span>Copy look and motion from</span><select>${all.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select><button type="button" class="btn small">Copy</button>`;
+    const cs=cp.querySelector('select');if(isShot&&SEL>0)cs.value=String(SEL-1);
+    cp.querySelector('button').onclick=async()=>{const v=cs.value,src=curOf(v==='intro'||v==='end'?v:+v);if(!src)return;
+      const name=SEL==='intro'?'The opening':SEL==='end'?'The ending':`Scene ${SEL+1}`,from=v==='intro'?'the opening':v==='end'?'the ending':`Scene ${+v+1}`;
+      if(o.custom&&await ask('Replace your changes?',`${name} has its own look. Copy ${from}’s look and motion over it?`,[['yes','Copy',1],['no','Cancel']])!=='yes')return;
+      copyLook(src,o,SEL);o.custom=true;renderShots();refresh();ensureFont().then(go)}}}
+/* look and motion = theme, text style, background, transition, speed, duration, layout */
+function copyLook(src,o,sel){o.look=cloneLook(src.look);if(src.tr&&sel!=='intro')o.tr=src.tr;if(src.spd&&sel!=='intro')o.spd=src.spd;if(src.dur&&!o.vid)o.dur=src.dur;if(typeof sel==='number'&&src.layout){o.layout=src.layout;o.ovPos=src.ovPos}}
+function sigOf(o){return JSON.stringify([o.look.tpl,o.look.tx,Object.assign({},o.look.bg,{img:!!o.look.bg.img&&o.look.bg.imgName,vid:!!o.look.bg.vid&&o.look.bg.vidName}),o.tr,o.spd,o.vid?0:o.dur,o.layout,o.ovPos])}
+/* after any edit: scene 1 pushes its look forward; any other screenshot scene edited by hand is marked as its own */
+let propT=0;function afterEdit(){clearTimeout(propT);propT=setTimeout(()=>{if(SEL===0)propagate(false);else if(typeof SEL==='number'){const sh=S.shots[SEL];if(sh&&sh._sig!==undefined&&sigOf(sh)!==sh._sig)sh.custom=true}},250)}
+async function propagate(force){const a=S.shots[0];if(!a||!S.applyNext)return;const sig=sigOf(a);if(!force&&sig===a._sig)return;a._sig=sig;
+  const later=S.shots.slice(1);if(!later.length)return;const edited=later.filter(sh=>sh.custom);
+  let mode=S.applyMode;if(edited.length&&!mode){const list=edited.map(sh=>'Scene '+(S.shots.indexOf(sh)+1)).join(', ');
+    mode=await ask('Apply to the scenes you edited too?',`${list} ${edited.length>1?'have':'has'} its own look. Scene 1’s change can go to every scene after it, or skip the ones you changed.`,[['all','Apply to all scenes',1],['skip','Skip edited scenes'],['none','Don’t apply now']]);
+    S.applyMode=mode==='none'?'':mode}
+  if(!edited.length)mode='all';if(mode==='none')return;
+  for(const sh of later){if(sh.custom&&mode!=='all')continue;copyLook(a,sh,1);sh.custom=false;sh._sig=sigOf(sh)}
+  ensureFont();refresh()}
+/* small in-page dialog (native confirm() is blocked in some views) */
+function ask(title,msg,btns){return new Promise(res=>{const w=$('#askWrap');$('#askT').textContent=title;$('#askM').textContent=msg;const b=$('#askB');b.textContent='';
+  btns.forEach(([v,l,pri])=>{const x=document.createElement('button');x.type='button';x.className=pri?'render':'render alt';x.textContent=l;x.onclick=()=>{w.hidden=true;res(v)};b.append(x)});w.hidden=false;b.firstElementChild.focus()})}
 /* export sheet */
 $('#openExport').onclick=()=>{stop();$('#sheet').hidden=false;$('#adHint').hidden=!NATIVE;updFmtUI()};$('#closeExport').onclick=()=>{$('#sheet').hidden=true};
 $('#sheet').onclick=e=>{if(e.target.id==='sheet'&&!$('#render').disabled)$('#sheet').hidden=true};
@@ -612,6 +634,7 @@ $('#introOn').onchange=e=>{S.intro.on=e.target.checked;renderStrip();refresh();s
 $('#endOn').onchange=e=>{S.end.on=e.target.checked;renderStrip();refresh();showScene(idxOf(SEL))};
 async function addShots(files){if(S.sampleShots){S.shots=[];S.sampleShots=false}dropSample();const addFrom=S.shots.length;
   for(const f of files){if(S.shots.length>=8)break;try{if(f.type.startsWith('video/'))S.shots.push(await loadClip(f,nextCap(S.shots.length)));else if(f.type.startsWith('image/'))S.shots.push({img:await createImageBitmap(f),cap:nextCap(S.shots.length)})}catch(e){console.warn(e)}}
+  S.shots.forEach(sceneInit);if(S.applyNext&&S.shots[0])for(let k=Math.max(1,addFrom);k<S.shots.length;k++){copyLook(S.shots[0],S.shots[k],k);S.shots[k]._sig=sigOf(S.shots[k])}
   const first=S.shots.length?Math.min(S.shots.length-1,addFrom):0;SEL=S.shots.length?first:'intro';renderShots();refresh();showScene(idxOf(SEL))}
 $('#shotFile').onchange=e=>{addShots([...e.target.files]);e.target.value=''};
 const stripEl=$('#strip');['dragenter','dragover'].forEach(ev=>stripEl.addEventListener(ev,e=>{e.preventDefault();const a=$('#addTile');a&&a.classList.add('over')}));
