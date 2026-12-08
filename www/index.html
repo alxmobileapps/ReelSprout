@@ -104,7 +104,7 @@ button,input,select{font:inherit;font-size:16px}
 .grp{border:1px solid var(--line);border-radius:14px;background:var(--card);margin-top:14px}
 .grp summary{min-height:50px;display:flex;align-items:center;padding:0 14px;font:600 16px Sora,system-ui,sans-serif;cursor:pointer;list-style:none}
 .grp summary::-webkit-details-marker{display:none}.grp summary::after{content:'';margin-left:auto;width:9px;height:9px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);transition:transform .2s}
-.grp[open] summary::after{transform:rotate(-135deg)}.grpIn{padding:0 14px 14px}
+.grp[open] summary::after{transform:rotate(-135deg)}.grpIn{padding:0 14px 14px}.grp .cnt{margin-left:8px;font:600 13px Inter,system-ui,sans-serif;color:var(--mut)}
 .chk.sm{min-height:36px;margin:0;font-size:14px}
 .tile.off{opacity:.45;text-decoration:line-through}
 .panel{overflow:auto;padding:14px max(16px,env(safe-area-inset-right)) 28px max(16px,env(safe-area-inset-left));min-height:0;overscroll-behavior:contain}
@@ -457,10 +457,20 @@ function frame(m,t,sc,mx,my,fw0,fh0,rot,anim,side,scrim){const ar=arOf(m);let fh
   else if(scrim==='center'){const g=cx.createLinearGradient(0,-fh*.28,0,fh*.28);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.5,'rgba(0,0,0,.68)');g.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=g;cx.fillRect(-fw/2,-fh*.28,fw,fh*.56)}
   cx.restore();return rect}
 /* the scene's photos/clips inside the layout's image box (bx,by,bw,bh); returns the area they cover */
-function phone(sh,u,sc,bx,by,bw,bh,scrim){const its=itemsOf(sh),n=its.length,pm=sh.ptr||'rise',stg=pm==='all'?0:.18,an=pm==='all'?'rise':pm;
+/* largest frame of aspect ar that, rotated by rot (plus its bezel), fits in cw x ch */
+function fitRot(ar,cw,ch,rot){const c=Math.abs(Math.cos(rot)),sn=Math.abs(Math.sin(rot)),k=1.08;let fh=Math.min(ch/(k*(ar*sn+c)),cw/(k*(ar*c+sn)));return{w:fh*ar,h:fh}}
+function phone(sh,u,sc,bx,by,bw,bh,scrim,mode){const its=itemsOf(sh),n=its.length,pm=sh.ptr||'rise',stg=pm==='all'?0:.18,an=pm==='all'?'rise':pm;
   if(n<2)return frame(sh,u,sc,bx+bw/2,by+bh/2,bw,bh,0,an,0,scrim);
   const arr=sh.arr||'aligned',cxm=bx+bw/2,cym=by+bh/2,sl=[];
-  if(arr==='aligned'||arr==='stagger'){const g=bw*.04,cw=(bw-g*(n-1))/n;its.forEach((m,k)=>sl.push({k,x:bx+cw/2+k*(cw+g),y:cym+(arr==='stagger'?(k-(n-1)/2)*bh*.09:0),w:cw,h:arr==='stagger'?bh*.86:bh,r:0}))}
+  if(mode==='row'||mode==='col'){/* side by side (row) or one above another (col): photos never overlap */
+    const col=mode==='col',g=(col?bh:bw)*.04,cl=((col?bh:bw)-g*(n-1))/n,mid=(n-1)/2;
+    const rots=arr==='fan'?(n===2?[-.1,.1]:[-.13,0,.13]):arr==='center'?(n===2?[0,.12]:[-.13,0,.13]):arr==='stack'?[-.05,.03,.07]:[0,0,0];
+    its.forEach((m,k)=>{const cw=col?bw:cl,ch=col?cl:bh,ccx=col?cxm:bx+cl/2+k*(cl+g),ccy=col?by+cl/2+k*(cl+g):cym;
+      const shrink=arr==='aligned'?1:arr==='center'&&k!==(n===2?0:1)?.86:.88,f=fitRot(arOf(m),cw*shrink,ch*shrink,rots[k]);
+      const free=col?(cw-f.w*1.08)/2:(ch-f.h*1.08)/2,o=arr==='stagger'?(k%2?1:-1):arr==='stack'?(n>1?(k/(n-1))*2-1:0):arr==='fan'?-Math.abs(k-mid)/Math.max(1,mid)*(col?0:-1):0;
+      const off=o*Math.max(0,Math.min(free,(col?f.w:f.h)*.12));sl.push({k,x:ccx+(col?off:0),y:ccy+(col?0:off),w:f.w,h:f.h,r:rots[k]})});
+    if(arr==='center'&&n===3){const m=sl.splice(1,1)[0];sl.push(m)}}
+  else if(arr==='aligned'||arr==='stagger'){const g=bw*.04,cw=(bw-g*(n-1))/n;its.forEach((m,k)=>sl.push({k,x:bx+cw/2+k*(cw+g),y:cym+(arr==='stagger'?(k-(n-1)/2)*bh*.09:0),w:cw,h:arr==='stagger'?bh*.86:bh,r:0}))}
   else if(arr==='fan'){const cw=bw*(n===2?.6:.5),sp=(bw-cw)/(n-1),rots=n===2?[-.12,.12]:[-.17,0,.17];its.forEach((m,k)=>sl.push({k,x:bx+cw/2+k*sp,y:cym+Math.abs(k-(n-1)/2)*bh*.05,w:cw,h:bh*.9,r:rots[k]}))}
   else if(arr==='center'){if(n===2){const cw=bw*.62;sl.push({k:1,x:bx+bw-cw/2,y:cym+bh*.03,w:cw*.9,h:bh*.82,r:.13},{k:0,x:bx+cw/2,y:cym,w:cw,h:bh*.92,r:0})}
     else{const sw=bw*.44,mw=bw*.5;sl.push({k:1,x:bx+sw/2,y:cym+bh*.04,w:sw,h:bh*.8,r:-.15},{k:2,x:bx+bw-sw/2,y:cym+bh*.04,w:sw,h:bh*.8,r:.15},{k:0,x:cxm,y:cym,w:mw,h:bh*.92,r:0})}}
@@ -471,11 +481,12 @@ function phone(sh,u,sc,bx,by,bw,bh,scrim){const its=itemsOf(sh),n=its.length,pm=
 function shot(sc,u){const sh=S.shots[sc.i];if(!sh)return;const Lo=layoutOf(sh),cap=sh.cap||'',tu=u-.15,k=KU(),vy=H/1920,hx=W/1080;
   const topM=Math.max(100,230*vy),botM=Math.max(100,190*vy);
   if(Lo==='imgLeft'||Lo==='imgRight'){const left=Lo==='imgLeft',iw=W*.52,ix=left?W*.046:W-W*.046-iw,tw=W*.343,tx=left?W*.6:W*.056,by=Math.max(70,200*vy);
-    phone(sh,u,sc,ix,by,iw,H-by-Math.max(110,230*vy),false);
+    phone(sh,u,sc,ix,by,iw,H-by-Math.max(110,230*vy),false,'col');
     if(cap){const lay=layout(cap,tw,84*k,46*k,7,'head');textDraw(lay,(H-110*vy)/2-lay.h/2,tu,inkCol(),left?tx:tx+tw,left?'left':'right')}}
-  else if(Lo==='overlay'){const pos=sh.ovPos||'top',r=phone(sh,u,sc,70*hx,Math.max(60,170*vy),W-140*hx,H-Math.max(60,170*vy)-botM,cap&&sh.shade?pos:null);
+  else if(Lo==='overlay'){const pos=sh.ovPos||'top',r=phone(sh,u,sc,70*hx,Math.max(60,170*vy),W-140*hx,H-Math.max(60,170*vy)-botM,cap&&sh.shade?pos:null,'row');
     if(cap){const lay=layout(cap,r.w-110*k,88*k,56*k,3,'head'),m=Math.max(40*k,r.h*.06),ty=pos==='top'?r.y+m:pos==='center'?r.y+r.h/2-lay.h/2:r.y+r.h-lay.h-m;
-      if(sh.shade&&itemsOf(sh).length>1&&tu>0){cx.save();cx.globalAlpha*=clamp(tu/.3)*.62;cx.fillStyle='#000';rr(cx,r.x+20*k,ty-28*k,r.w-40*k,lay.h+56*k,30*k);cx.fill();cx.restore()}
+      if(sh.shade&&itemsOf(sh).length>1&&tu>0){const ry=lay.h/2+90*k,rx=Math.max(r.w*.62,ry),cy=ty+lay.h/2;cx.save();cx.globalAlpha*=clamp(tu/.3);cx.translate(W/2,cy);cx.scale(rx/ry,1);
+        const g=cx.createRadialGradient(0,0,0,0,0,ry);g.addColorStop(0,'rgba(0,0,0,.66)');g.addColorStop(.55,'rgba(0,0,0,.5)');g.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=g;cx.fillRect(-ry,-ry,ry*2,ry*2);cx.restore()}
       const al=S.tx.align,tx=al==='left'?r.x+55*k:al==='right'?r.x+r.w-55*k:W/2;textDraw(lay,ty,tu,S.tx.col||(S.tx.box?P.chipInk:'#ffffff'),tx,al)}}
   else{const top=Lo==='textTop',cw=CW(),lay=cap?layout(cap,cw,92*k,60*k,3,'head'):null,ch=lay?lay.h:0,gap=70*vy;
     const by=top?topM+ch+gap:Math.max(70,170*vy),bh=(top?H-botM:H-botM-ch-gap)-by,bw=Math.min(840*hx,W-120);phone(sh,u,sc,(W-bw)/2,by,bw,bh,false);
@@ -602,9 +613,11 @@ function renderEditor(){const isShot=typeof SEL==='number',o=curOf(SEL),L=o.look
       <label class="f">Layout</label>
       <div class="lays">${[['textTop','tt','<i class="t"></i><i></i>'],['textBottom','tb','<i></i><i class="t"></i>'],['imgLeft','il','<i></i><i class="t"></i>'],['imgRight','ir','<i class="t"></i><i></i>'],['overlay','ov','<i></i><i class="t"></i>']].map(([v,c,h])=>`<button type="button" class="lay ${c}" data-l="${v}" aria-label="${LAYOUTS.find(x=>x[0]===v)[1]}">${h}</button>`).join('')}</div>
       <div data-ov><label class="f">Text position on image</label><div class="seg" data-seg="ovPos"><button type="button" data-v="top">Top</button><button type="button" data-v="center">Center</button><button type="button" data-v="bottom">Bottom</button></div><label class="f">Dark shade behind text</label><div class="seg" data-seg="shade"><button type="button" data-v="0">Off</button><button type="button" data-v="1">On</button></div></div>
-      <label class="f">Photos and clips in this scene <span style="font-weight:400">(up to 3)</span></label><div class="its" data-its></div>
-      <div data-arr><label class="f">Arrangement</label><div class="seg" data-seg="arr">${ARRS.map(([v,l])=>`<button type="button" data-v="${v}">${l}</button>`).join('')}</div></div>
-      <div data-clip></div>
+      <details class="grp" id="grpPh"${S.phOpen?' open':''}><summary>Photos and clips <span class="cnt">${itemsOf(sh).length} of 3</span></summary><div class="grpIn">
+      <div class="its" data-its style="margin-top:4px"></div>
+      <div data-arr><label class="f">Arrangement</label><div class="seg" data-seg="arr">${ARRS.map(([v,l])=>`<button type="button" data-v="${v}">${l}</button>`).join('')}</div>
+      <p class="fname" data-arrnote style="margin:6px 0 0"></p></div>
+      <div data-clip></div></div></details>
       <label class="f">Voiceover</label><div class="row" data-vo></div>`;
     const q=x=>ed.querySelector(x);
     const ci=q('#capIn');ci.value=sh.cap;ci.oninput=()=>{sh.cap=ci.value;dropSample();refresh()};
@@ -613,7 +626,8 @@ function renderEditor(){const isShot=typeof SEL==='number',o=curOf(SEL),L=o.look
       else if(a==='x'){S.shots.splice(i,1);SEL=S.shots.length?Math.min(i,S.shots.length-1):'intro'}else return;renderShots();refresh();showScene(idxOf(SEL))});
     const updL=()=>{ed.querySelectorAll('.lay').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.l===sh.layout)));q('[data-ov]').hidden=sh.layout!=='overlay';
       ed.querySelectorAll('[data-seg=ovPos] button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===sh.ovPos)));ed.querySelectorAll('[data-seg=shade] button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===(sh.shade?'1':'0'))))};updL();
-    ed.querySelectorAll('.lay').forEach(b=>b.onclick=()=>{sh.layout=b.dataset.l;updL();go()});
+    const arrNote=()=>{const t=q('[data-arrnote]');if(t)t.textContent=sh.layout==='imgLeft'||sh.layout==='imgRight'?'With text at the side, photos go one above another without overlapping.':sh.layout==='overlay'?'With text over the image, photos sit side by side without overlapping.':''};
+    ed.querySelectorAll('.lay').forEach(b=>b.onclick=()=>{sh.layout=b.dataset.l;updL();arrNote();go()});
     ed.querySelectorAll('[data-seg=ovPos] button').forEach(b=>b.onclick=()=>{sh.ovPos=b.dataset.v;updL();go()});
     ed.querySelectorAll('[data-seg=shade] button').forEach(b=>b.onclick=()=>{sh.shade=b.dataset.v==='1';updL();refresh();go()});
     /* photos and clips of this scene */
@@ -624,7 +638,8 @@ function renderEditor(){const isShot=typeof SEL==='number',o=curOf(SEL),L=o.look
       ib.append(d)});
     if(its.length<3){const af=document.createElement('input');af.type='file';af.accept='image/*,video/*';af.className='hidden';af.id='addIt'+i;const al=document.createElement('label');al.className='it add';al.htmlFor=af.id;al.textContent='+';al.setAttribute('aria-label','Add a photo or clip to this scene');
       af.onchange=async()=>{const f=af.files[0];if(!f)return;try{const m=f.type.startsWith('video/')?await loadClip(f,''):{img:await createImageBitmap(f)};delete m.cap;sh.more.push(m);renderShots();refresh();go()}catch(e){console.warn(e)}};ib.append(al,af)}
-    q('[data-arr]').hidden=its.length<2;
+    q('[data-arr]').hidden=its.length<2;q('#grpPh').ontoggle=e=>{S.phOpen=e.target.open};
+    q('[data-arrnote]').textContent=sh.layout==='imgLeft'||sh.layout==='imgRight'?'With text at the side, photos go one above another without overlapping.':sh.layout==='overlay'?'With text over the image, photos sit side by side without overlapping.':'';
     const updA=()=>ed.querySelectorAll('[data-seg=arr] button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===sh.arr)));updA();
     ed.querySelectorAll('[data-seg=arr] button').forEach(b=>b.onclick=()=>{sh.arr=b.dataset.v;updA();refresh();go()});
     const box=q('[data-clip]');its.forEach((m,k)=>{if(!m.vid)return;const dur=m.vid.duration||0,w=document.createElement('div');
