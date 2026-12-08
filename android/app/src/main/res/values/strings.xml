@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ReelSprout</string>
+    <string name="title_activity_main">ReelSprout</string>
+    <string name="package_name">com.alxmobileapps.reelsprout</string>
+    <string name="custom_url_scheme">com.alxmobileapps.reelsprout</string>
+</resources>
