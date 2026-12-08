@@ -56,3 +56,12 @@ Without secrets the APK is debug-signed and nothing is uploaded. The Play listin
 - Rendering needs a Chromium-based browser/WebView (Chrome, Edge, Android). Safari/iOS falls back
   to slower real-time recording.
 - Next ideas: AI-written script, voiceover, 16:9 and 1:1 formats, more templates, payments.
+
+## Ads (AdMob rewarded, before each export)
+
+| | App ID | Rewarded ad unit |
+|---|---|---|
+| Android | ca-app-pub-2452250229562082~2670298199 | ca-app-pub-2452250229562082/9287677438 |
+| iOS | ca-app-pub-2452250229562082~2861482841 | ca-app-pub-2452250229562082/9259757271 |
+
+Reward earned -> export runs. Ad closed early -> no export. No ad available -> export runs anyway.

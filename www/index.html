@@ -775,7 +775,8 @@ function addResult(r){const box=document.createElement('div');box.className='out
   const b=document.createElement('button');b.className='btn';b.type='button';b.textContent='Download';b.onclick=()=>save(r);box.append(v,info,b);$('#outs').prepend(box);
   while($('#outs').children.length>6)$('#outs').lastElementChild.remove()}
 /* ---------- rewarded ad before export (Android/iOS app only) ---------- */
-const ADMOB_REWARDED={android:'ca-app-pub-2452250229562082/9287677438',ios:'ca-app-pub-3940256099942544/1712485313'/* Google test id until the iOS unit is added */};
+const ADMOB_REWARDED={android:'ca-app-pub-2452250229562082/9287677438',ios:'ca-app-pub-2452250229562082/9259757271'};
+/* iOS AdMob app ID for Info.plist (GADApplicationIdentifier): ca-app-pub-2452250229562082~2861482841 */
 const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 let adInit=false;
 /* resolves 'go' (reward earned, or no ad could be loaded), 'short' (closed before the reward) or 'cancel' */
