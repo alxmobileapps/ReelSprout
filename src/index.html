@@ -767,6 +767,8 @@ async function rewardGate(){const C=window.Capacitor,AdMob=C&&C.Plugins&&C.Plugi
   const cancelP=new Promise(r=>{$('#adCancel').onclick=()=>{cancelled=true;r()}});
   try{if(!adInit){await AdMob.initialize({});
       try{const ci=await AdMob.requestConsentInfo();if(ci&&ci.isConsentFormAvailable&&ci.status==='REQUIRED')await AdMob.showConsentForm()}catch{}
+      /* iOS: Apple's App Tracking Transparency prompt, asked once, after Google's consent form */
+      if(C.getPlatform()==='ios'){try{const t=await AdMob.trackingAuthorizationStatus();if(t&&t.status==='notDetermined')await AdMob.requestTrackingAuthorization()}catch{}}
       adInit=true}
     let closed;const closedP=new Promise(r=>closed=r);
     hs.push(await AdMob.addListener('onRewardedVideoAdReward',()=>{got=true}));

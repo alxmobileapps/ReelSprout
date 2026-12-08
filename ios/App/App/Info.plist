@@ -55,5 +55,7 @@
 	<false/>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>ReelSprout saves the promo videos you export to your Photos.</string>
+	<key>NSUserTrackingUsageDescription</key>
+	<string>Allowing this shows you ads that are more relevant to you. It keeps ReelSprout free.</string>
 </dict>
 </plist>
