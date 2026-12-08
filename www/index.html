@@ -606,7 +606,13 @@ function renderEditor(){$('#ed-intro').hidden=SEL!=='intro';$('#ed-end').hidden=
 function openTab(k){document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.p===k)));document.querySelectorAll('.pane').forEach(p=>p.hidden=p.id!=='pane-'+k)}
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>openTab(b.dataset.p));
 /* phones: the preview shrinks while you scroll the options, and grows back at the top or when tapped */
-{const app=$('.app'),pn=$('.panel');let last=0;pn.addEventListener('scroll',()=>{const y=pn.scrollTop;if(y>40&&y>last)app.classList.add('compact');else if(y<8)app.classList.remove('compact');last=y},{passive:true});
+{const app=$('.app'),pn=$('.panel');let last=0,lock=0;
+  /* shrinking the preview makes the panel taller, which changes scrollTop by itself: only shrink when there is
+     enough content left to scroll afterwards, and ignore scroll events for a moment after each switch */
+  const set=on=>{if(app.classList.contains('compact')===on)return;app.classList.toggle('compact',on);lock=performance.now()+450};
+  pn.addEventListener('scroll',()=>{const y=pn.scrollTop,now=performance.now(),dir=y-last;last=y;if(now<lock||innerWidth>=980)return;
+    if(!app.classList.contains('compact')){const delta=cv.clientHeight*.5;if(dir>0&&y>40&&pn.scrollHeight-pn.clientHeight>delta+60)set(true)}
+    else if(dir<0&&y<4)set(false)},{passive:true});
   cv.addEventListener('click',()=>{if(app.classList.contains('compact')){app.classList.remove('compact');pn.scrollTop=0}})}
 $('#openExport').onclick=()=>{stop();$('#sheet').hidden=false;$('#adHint').hidden=!NATIVE;updFmtUI()};$('#closeExport').onclick=()=>{$('#sheet').hidden=true};
 $('#sheet').onclick=e=>{if(e.target.id==='sheet'&&!$('#render').disabled)$('#sheet').hidden=true};
