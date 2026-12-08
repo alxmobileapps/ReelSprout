@@ -274,6 +274,9 @@ label.f{display:block;font-weight:600;font-size:13px;margin:12px 0 6px;color:var
 .render:disabled{opacity:.6;cursor:default}
 .prog{height:8px;border-radius:8px;background:var(--line);overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--field)}
 .monNote{font-size:14px;margin:0;color:var(--mut)}
+.adRow{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-size:14px}.adRow #adMsg{flex:1}
+.spin{width:18px;height:18px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--field);animation:sp 0.8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.adHint{font-size:12px;color:var(--mut);margin:-4px 0 0;text-align:center}
 .outs{display:grid;gap:8px}
 .out{display:flex;gap:10px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:8px}
 .out video{width:64px;height:64px;object-fit:contain;border-radius:8px;background:#000;flex:none}.out div{flex:1}.out p{margin:0;font-size:13px}
@@ -284,7 +287,9 @@ label.f{display:block;font-weight:600;font-size:13px;margin:12px 0 6px;color:var
     <p class="monNote" id="fmtLine"></p>
     <div class="qual" id="qual" role="group" aria-label="Quality"><button type="button" data-v="720">720p · faster</button><button type="button" data-v="1080">1080p · sharper</button></div>
     <button class="render" id="render" type="button">Render MP4</button>
+    <div class="adRow" id="adRow" hidden><span class="spin" aria-hidden="true"></span><span id="adMsg">Loading a short ad…</span><button class="btn small" type="button" id="adCancel">Cancel</button></div>
     <button class="render alt" id="renderAll" type="button">Render all 5 sizes</button>
+    <p class="adHint" id="adHint" hidden>A short ad plays before each export. Thanks for keeping ReelSprout free.</p>
     <div class="prog" id="prog" hidden><i></i></div>
     <p class="monNote" id="monNote"></p>
     <div class="outs" id="outs"></div>
@@ -580,7 +585,7 @@ function renderEditor(){$('#ed-intro').hidden=SEL!=='intro';$('#ed-end').hidden=
 /* tabs + export sheet */
 function openTab(k){document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.p===k)));document.querySelectorAll('.pane').forEach(p=>p.hidden=p.id!=='pane-'+k)}
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>openTab(b.dataset.p));
-$('#openExport').onclick=()=>{stop();$('#sheet').hidden=false;updFmtUI()};$('#closeExport').onclick=()=>{$('#sheet').hidden=true};
+$('#openExport').onclick=()=>{stop();$('#sheet').hidden=false;$('#adHint').hidden=!NATIVE;updFmtUI()};$('#closeExport').onclick=()=>{$('#sheet').hidden=true};
 $('#sheet').onclick=e=>{if(e.target.id==='sheet'&&!$('#render').disabled)$('#sheet').hidden=true};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden&&!$('#render').disabled)$('#sheet').hidden=true});
 $('#endSpd').innerHTML=opts(SPEEDS);$('#endSpd').onchange=e=>{S.endSpd=e.target.value;refresh();previewCut(TL.L.length-1,1)};
@@ -751,7 +756,31 @@ function addResult(r){const box=document.createElement('div');box.className='out
   pp.textContent=`${FMTS[r.fk].l} · ${r.dims} · ${(r.blob.size/1048576).toFixed(1)} MB · ${fmt(r.total)}${r.audio?'':' · no audio'}${warn}`;info.append(pp);
   const b=document.createElement('button');b.className='btn';b.type='button';b.textContent='Download';b.onclick=()=>save(r);box.append(v,info,b);$('#outs').prepend(box);
   while($('#outs').children.length>6)$('#outs').lastElementChild.remove()}
+/* ---------- rewarded ad before export (Android/iOS app only) ---------- */
+const ADMOB_REWARDED={android:'ca-app-pub-2452250229562082/9287677438',ios:'ca-app-pub-3940256099942544/1712485313'/* Google test id until the iOS unit is added */};
+const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+let adInit=false;
+/* resolves 'go' (reward earned, or no ad could be loaded), 'short' (closed before the reward) or 'cancel' */
+async function rewardGate(){const C=window.Capacitor,AdMob=C&&C.Plugins&&C.Plugins.AdMob;if(!NATIVE||!AdMob)return'go';
+  const row=$('#adRow');let cancelled=false,shown=false,got=false;const hs=[];row.hidden=false;$('#adMsg').textContent='Loading a short ad…';
+  const cancelP=new Promise(r=>{$('#adCancel').onclick=()=>{cancelled=true;r()}});
+  try{if(!adInit){await AdMob.initialize({});
+      try{const ci=await AdMob.requestConsentInfo();if(ci&&ci.isConsentFormAvailable&&ci.status==='REQUIRED')await AdMob.showConsentForm()}catch{}
+      adInit=true}
+    let closed;const closedP=new Promise(r=>closed=r);
+    hs.push(await AdMob.addListener('onRewardedVideoAdReward',()=>{got=true}));
+    hs.push(await AdMob.addListener('onRewardedVideoAdDismissed',()=>closed()));
+    hs.push(await AdMob.addListener('onRewardedVideoAdFailedToShow',()=>closed()));
+    await Promise.race([AdMob.prepareRewardVideoAd({adId:ADMOB_REWARDED[C.getPlatform()]||ADMOB_REWARDED.android}),cancelP]);
+    if(cancelled)return'cancel';
+    row.hidden=true;shown=true;const r=await AdMob.showRewardVideoAd();if(r&&r.amount!=null)got=true;await closedP}
+  catch(e){console.warn('ad',e)}
+  finally{row.hidden=true;hs.forEach(h=>{try{h.remove()}catch{}})}
+  if(cancelled)return'cancel';if(!shown)return'go';return got?'go':'short'}
 async function runRender(list){if(!S.shots.length){$('#monNote').textContent='Add at least one screenshot first.';return}
+  {const btns=[$('#render'),$('#renderAll')];btns.forEach(b=>b.disabled=true);const g=await rewardGate();btns.forEach(b=>b.disabled=false);
+   if(g==='cancel'){$('#monNote').textContent='Export cancelled.';return}
+   if(g==='short'){$('#monNote').textContent='Watch the whole ad to export your video.';return}}
   stop();const btns=[$('#render'),$('#renderAll'),$('#play')];btns.forEach(b=>b.disabled=true);progEl.hidden=false;
   try{await document.fonts.ready;await ensureFont();
     for(let i=0;i<list.length;i++){prog(0);const lab=list.length>1?`${FMTS[list[i]].l} (${i+1}/${list.length})`:FMTS[list[i]].l;addResult(await renderOne(list[i],lab))}
