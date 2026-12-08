@@ -68,6 +68,7 @@ label.f{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}
 .voBtn{display:inline-flex;align-items:center;min-height:36px;padding:4px 12px;border:1px dashed var(--line);border-radius:8px;cursor:pointer;font-weight:600;color:var(--ink)}.voX{width:36px;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}
 .sub{font:600 15px/1.2 Sora,system-ui,sans-serif;margin:16px 0 6px}
 .sopt{border:1px solid var(--line);border-radius:10px;padding:0 10px}.sopt summary{min-height:40px;display:flex;align-items:center;cursor:pointer;font-weight:600;font-size:14px}
+.copy{display:flex;gap:8px;align-items:end;flex-wrap:wrap;padding:4px 0 10px;border-bottom:1px solid var(--line);margin-bottom:8px}.copy label{display:grid;gap:4px;font-size:13px;color:var(--mut)}.copy select{min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:15px;padding:4px 6px}
 .sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;padding:4px 0 12px}.sgrid label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
 .sgrid select,.sgrid input[type=color]{min-height:38px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:15px;padding:4px 6px}
 .sgrid .cc span{display:flex;align-items:center;gap:6px}.sgrid input[type=color]{width:60px;padding:2px}
@@ -95,13 +96,9 @@ select.mini{min-height:36px;border:1px solid var(--line);border-radius:8px;backg
 
   <section class="sec" aria-labelledby="h-shots">
     <h2 id="h-shots">Screenshots</h2>
-    <p class="hint">Up to 8 screenshots or short gameplay clips. Each becomes a scene with its caption; pick a layout for all of them or per scene. Portrait looks best.</p>
+    <p class="hint">Up to 8 screenshots or short gameplay clips. Each becomes a scene with its caption. Set layout, transition and text per scene in Scene options, or copy them from a scene above. Portrait looks best.</p>
     <label class="drop" id="drop"><span><strong>Choose screenshots or clips</strong> or drop them here</span>
       <input id="shotFile" type="file" accept="image/*,video/*" multiple></label>
-    <div class="grid2">
-      <div><label class="f" for="layout">Default layout</label><select class="in" id="layout"></select></div>
-      <div><label class="f" for="ovPos">Text over image: position</label><select class="in" id="ovPos"><option value="top">Top</option><option value="center">Center</option><option value="bottom">Bottom</option></select></div>
-    </div>
     <ul class="shots" id="shots"></ul>
   </section>
 
@@ -138,7 +135,7 @@ select.mini{min-height:36px;border:1px solid var(--line);border-radius:8px;backg
 
   <section class="sec" aria-labelledby="h-text">
     <h2 id="h-text">Text</h2>
-    <p class="hint">Applies to captions, the app name, tagline and ending. Each scene can override font, color, size and animation in its Scene options.</p>
+    <p class="hint">Font, animation and size here are for the opening and ending; each scene sets its own in Scene options. The color and effects below apply everywhere.</p>
     <div class="grid2">
       <div><label class="f" for="tFont">Font</label><select class="in" id="tFont"></select></div>
       <div><label class="f" for="tAnim">Animation</label><select class="in" id="tAnim"></select></div>
@@ -178,8 +175,8 @@ select.mini{min-height:36px;border:1px solid var(--line);border-radius:8px;backg
 
   <section class="sec" aria-labelledby="h-motion">
     <h2 id="h-motion">Transitions</h2>
-    <p class="hint">How one scene hands over to the next. Each screenshot can override this in its list row.</p>
-    <label class="f" for="trans">Default transition</label>
+    <p class="hint">Each scene picks its own transition in Scene options. This one is for the cut into the ending.</p>
+    <label class="f" for="trans">Transition into ending</label>
     <select class="in" id="trans"></select>
     <label class="f" for="per">Seconds per screenshot: <span id="perV"></span></label>
     <input id="per" type="range" min="1.8" max="4" step="0.1" class="rng">
@@ -353,7 +350,7 @@ function intro(sc,u){drawIcon(W/2,760,380*eBack(u/.7));
   if(S.tagline){const tg=layout(S.tagline,900,58,40,3,'body');textDraw(tg,1030+n.h+36,u-.6,inkCol())}}
 
 const LAYOUTS=[['textTop','Text top, image below'],['textBottom','Image top, text below'],['imgLeft','Image left, text right'],['imgRight','Text left, image right'],['overlay','Text over image']];
-function layoutOf(sh){return sh&&sh.layout&&sh.layout!=='default'?sh.layout:S.layout}
+function layoutOf(sh){return sh&&sh.layout||LAYOUTS[0][0]}
 /* phone frame fitted in box (bx,by,bw,bh); returns the final screen rect */
 function phone(sh,u,sc,bx,by,bw,bh,scrim){const ar=(sh.img.videoWidth||sh.img.width)/(sh.img.videoHeight||sh.img.height);let fh=bh,fw=fh*ar;if(fw>bw){fw=bw;fh=fw/ar}
   const pad=Math.max(14,fw*.03),R=Math.min(fw,fh)*.08,e=eOut(u/.55),mx=bx+bw/2,my=by+bh/2;
@@ -368,7 +365,7 @@ function shot(sc,u){const sh=S.shots[sc.i];if(!sh)return;const Lo=layoutOf(sh),c
   if(Lo==='imgLeft'||Lo==='imgRight'){const left=Lo==='imgLeft',iw=560,ix=left?50:W-50-iw,tx=left?650:60,tw=W-650-60;
     phone(sh,u,sc,ix,200,iw,H-430,false);
     if(cap){const lay=layout(cap,tw,84,46,7,'head');textDraw(lay,(H-110)/2-lay.h/2,tu,inkCol(),left?tx:tx+tw,left?'left':'right')}}
-  else if(Lo==='overlay'){const pos=sh.ovPos&&sh.ovPos!=='default'?sh.ovPos:S.ovPos,r=phone(sh,u,sc,70,170,W-140,H-170-190,cap?pos:null);
+  else if(Lo==='overlay'){const pos=sh.ovPos||'top',r=phone(sh,u,sc,70,170,W-140,H-170-190,cap?pos:null);
     if(cap){const lay=layout(cap,r.w-110,88,56,3,'head'),m=Math.max(70,r.h*.06),ty=pos==='top'?r.y+m:pos==='center'?r.y+r.h/2-lay.h/2:r.y+r.h-lay.h-m;
       const al=S.tx.align,tx=al==='left'?r.x+55:al==='right'?r.x+r.w-55:W/2;textDraw(lay,ty,tu,S.tx.col||(S.tx.box?P.chipInk:'#ffffff'),tx,al)}}
   else{const top=Lo==='textTop',lay=cap?layout(cap,920,92,60,3,'head'):null,ch=lay?lay.h:0;
@@ -384,8 +381,10 @@ function outro(sc,u){drawIcon(W/2,640,300*eBack(u/.6));
     cx.fillStyle=P.chipInk;cx.textAlign='center';cx.textBaseline='middle';cx.fillText(S.cta,0,p*.06);cx.restore()}
   const sr=layout(`Search “${S.name||'Your App'}”`,900,44,32,1,'body');const b=cx.globalAlpha;cx.globalAlpha=b*.9;textDraw(sr,1400,u-.85,inkCol());cx.globalAlpha=b}
 
-function scenes(){const L=[{k:'intro',d:2.6}];S.shots.forEach((s,i)=>L.push({k:'shot',d:Math.max(s.vid?Math.max(1,s.len):S.per,s.vo?s.vo.duration+.7:0),i}));L.push({k:'outro',d:3.2});let t=0;for(const s of L){s.t0=t;t+=s.d}return{L,total:t}}
-function trOf(sc){const sh=sc.k==='shot'?S.shots[sc.i]:null;return sh&&sh.tr&&sh.tr!=='default'?sh.tr:S.trans}
+/* every scene owns its options; new ones start at the first item of each list */
+function sceneInit(sh){if(sh.layout)return;sh.layout=LAYOUTS[0][0];sh.ovPos='top';sh.tr=TRANS[0][0];sh.txo={font:Object.keys(FONTS)[0],anim:ANIMS[0][0],size:'s',col:''}}
+function scenes(){S.shots.forEach(sceneInit);const L=[{k:'intro',d:2.6}];S.shots.forEach((s,i)=>L.push({k:'shot',d:Math.max(s.vid?Math.max(1,s.len):S.per,s.vo?s.vo.duration+.7:0),i}));L.push({k:'outro',d:3.2});let t=0;for(const s of L){s.t0=t;t+=s.d}return{L,total:t}}
+function trOf(sc){const sh=sc.k==='shot'?S.shots[sc.i]:null;return sh&&sh.tr?sh.tr:S.trans}
 /* which scene(s) are on screen at t; during a transition returns A (out), B (in), p 0..1 */
 function at(t){t=clamp(t,0,TL.total-1e-3);const L=TL.L;let i=L.findIndex(s=>t<s.t0+s.d);if(i<0)i=L.length-1;const sc=L[i];
   if(i>0&&t<sc.t0+TD/2){const tr=trOf(sc);if(tr!=='none')return{A:L[i-1],B:sc,p:(t-(sc.t0-TD/2))/TD,tr}}
@@ -453,7 +452,7 @@ function refresh(){TL=scenes();scrub.max=TL.total.toFixed(2);if(+scrub.value>TL.
 function dropSample(){if(!S.sample)return;S.sample=false;$('#sampleNote').hidden=true;if(!S.iconUser){S.icon=null;$('#iconPrev').removeAttribute('src')}}
 function nextCap(i){return S.features[i]||GENERIC[i%GENERIC.length]}
 function renderShots(){const ul=$('#shots');ul.textContent='';
-  S.shots.forEach((sh,i)=>{const li=document.createElement('li');const c=document.createElement('canvas');c.width=108;c.height=192;cover(c.getContext('2d'),sh.img,0,0,108,192);
+  S.shots.forEach((sh,i)=>{sceneInit(sh);const li=document.createElement('li');const c=document.createElement('canvas');c.width=108;c.height=192;cover(c.getContext('2d'),sh.img,0,0,108,192);
     const inp=document.createElement('input');inp.className='in';inp.value=sh.cap;inp.maxLength=70;inp.setAttribute('aria-label',`Caption for screenshot ${i+1}`);inp.oninput=()=>{sh.cap=inp.value;dropSample();refresh()};
     const ctl=document.createElement('div');ctl.className='ctl';
     [['↑','Move up',()=>i>0&&S.shots.splice(i-1,0,S.shots.splice(i,1)[0])],['↓','Move down',()=>i<S.shots.length-1&&S.shots.splice(i+1,0,S.shots.splice(i,1)[0])],['×','Remove',()=>S.shots.splice(i,1)]].forEach(([t,l,f])=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.setAttribute('aria-label',l);b.onclick=()=>{f();renderShots();refresh()};ctl.append(b)});
@@ -463,9 +462,9 @@ function renderShots(){const ul=$('#shots');ul.textContent='';
       const[st,ln]=tr.querySelectorAll('input');st.value=sh.start;st.max=Math.max(0,dur-1).toFixed(1);ln.value=sh.len;tr.querySelector('span').textContent='of '+dur.toFixed(1)+' s clip';
       st.onchange=()=>{sh.start=clamp(+st.value||0,0,Math.max(0,dur-1));sh.len=Math.min(sh.len,dur-sh.start);ln.value=sh.len;refresh()};
       ln.onchange=()=>{sh.len=clamp(+ln.value||1,1,Math.min(15,dur-sh.start));ln.value=sh.len;refresh()};mid.append(tr)}
-    const opts=(arr,def='Default')=>`<option value="default">${def}</option>`+arr.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
+    const opts=arr=>arr.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
     const det=document.createElement('details');det.className='sopt';det.open=!!sh._open;det.ontoggle=()=>sh._open=det.open;
-    const o=sh.txo||(sh.txo={});
+    const o=sh.txo;
     det.innerHTML=`<summary>Scene options</summary><div class="sgrid">
       <label>Layout<select data-k="layout">${opts(LAYOUTS)}</select></label>
       <label data-ov>Text position<select data-k="ovPos">${opts([['top','Top'],['center','Center'],['bottom','Bottom']])}</select></label>
@@ -474,9 +473,14 @@ function renderShots(){const ul=$('#shots');ul.textContent='';
       <label>Text animation<select data-t="anim">${opts(ANIMS)}</select></label>
       <label>Text size<select data-t="size">${opts([['s','S'],['m','M'],['l','L'],['xl','XL']])}</select></label>
       <label class="cc"><span><input type="checkbox" data-cc> Own text color</span><input type="color" data-t="col"></label></div>`;
+    if(i>0){const cp=document.createElement('div');cp.className='copy';
+      cp.innerHTML=`<label>Copy options from<select>${S.shots.slice(0,i).map((_,k)=>`<option value="${k}">Scene ${k+1}</option>`).join('')}</select></label><button type="button" class="btn small">Copy</button>`;
+      const cs=cp.querySelector('select');cs.value=String(i-1);
+      cp.querySelector('button').onclick=()=>{const src=S.shots[+cs.value];if(!src)return;sh.layout=src.layout;sh.ovPos=src.ovPos;sh.tr=src.tr;sh.txo=Object.assign({},src.txo);sh._open=true;renderShots();ensureFont().then(()=>showScene(i+1))};
+      det.querySelector('.sgrid').before(cp)}
     const ovL=det.querySelector('[data-ov]'),updOv=()=>{ovL.hidden=layoutOf(sh)!=='overlay'};updOv();
-    det.querySelectorAll('select[data-k]').forEach(el=>{const k=el.dataset.k;el.value=sh[k]||'default';el.onchange=()=>{sh[k]=el.value;updOv();k==='tr'?previewCut(i+1):showScene(i+1)}});
-    det.querySelectorAll('select[data-t]').forEach(el=>{const k=el.dataset.t;el.value=o[k]||'default';el.onchange=async()=>{o[k]=el.value==='default'?'':el.value;if(k==='font')await ensureFont();k==='anim'?previewCut(i+1,.2):showScene(i+1)}});
+    det.querySelectorAll('select[data-k]').forEach(el=>{const k=el.dataset.k;el.value=sh[k];el.onchange=()=>{sh[k]=el.value;updOv();k==='tr'?previewCut(i+1):showScene(i+1)}});
+    det.querySelectorAll('select[data-t]').forEach(el=>{const k=el.dataset.t;el.value=o[k];el.onchange=async()=>{o[k]=el.value;if(k==='font')await ensureFont();k==='anim'?previewCut(i+1,.2):showScene(i+1)}});
     const cc=det.querySelector('[data-cc]'),ci=det.querySelector('input[data-t=col]');cc.checked=!!o.col;ci.value=o.col||'#ffffff';ci.disabled=!o.col;
     cc.onchange=()=>{o.col=cc.checked?ci.value:'';ci.disabled=!cc.checked;showScene(i+1)};ci.oninput=()=>{if(cc.checked){o.col=ci.value;showScene(i+1)}};
     const vw=document.createElement('div');vw.className='trim';const vf=document.createElement('input');vf.type='file';vf.accept='audio/*';vf.className='hidden';vf.id='vo'+i;
@@ -535,13 +539,11 @@ $('#tOut').onchange=e=>{S.tx.outline=e.target.checked;$('#tOutOpt').hidden=!S.tx
 $('#tOutCol').oninput=e=>{S.tx.outCol=e.target.value;refresh()};$('#tOutAuto').onclick=()=>{S.tx.outCol='';refresh()};
 $('#tBox').onchange=e=>{S.tx.box=e.target.checked;$('#tBoxOpt').hidden=!S.tx.box;if(!S.tx.col)syncColorInputs();refresh()};
 $('#tBoxCol').oninput=e=>{S.tx.boxCol=e.target.value;refresh()};
-$('#ovPos').value=S.ovPos;$('#ovPos').onchange=e=>{S.ovPos=e.target.value;const k=S.shots.findIndex(sh=>layoutOf(sh)==='overlay');showScene(k<0?1:k+1)};
-$('#layout').innerHTML=LAYOUTS.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');$('#layout').value=S.layout;
-$('#layout').onchange=e=>{S.layout=e.target.value;showScene(1)};
+
 /* park the preview in the middle of a scene, text fully shown */
 async function showScene(i){stop();refresh();const sc=TL.L[Math.min(i,TL.L.length-1)];if(!sc)return;scrub.value=(sc.t0+Math.min(sc.d-.3,1.6)).toFixed(2);await syncVid(+scrub.value,true);draw(+scrub.value);$('#time').textContent=fmt(+scrub.value)+' / '+fmt(TL.total)}
 $('#trans').innerHTML=TRANS.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
-$('#trans').onchange=e=>{S.trans=e.target.value;previewCut(1)};
+$('#trans').onchange=e=>{S.trans=e.target.value;previewCut(TL.L.length-1)};
 /* jump the preview to just before a scene change and play through it */
 function previewCut(i,lead=.7){stop();refresh();const sc=TL.L[Math.min(i,TL.L.length-1)];if(!sc)return;scrub.value=Math.max(0,sc.t0-lead).toFixed(2);play()}
 
