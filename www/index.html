@@ -291,7 +291,7 @@ label.f{display:block;font-weight:600;font-size:13px;margin:12px 0 6px;color:var
     <div class="qual" id="qual" role="group" aria-label="Quality"><button type="button" data-v="720">720p · faster</button><button type="button" data-v="1080">1080p · sharper</button></div>
     <button class="render" id="render" type="button">Render MP4</button>
     <div class="adRow" id="adRow" hidden><span class="spin" aria-hidden="true"></span><span id="adMsg">Loading a short ad…</span><button class="btn small" type="button" id="adCancel">Cancel</button></div>
-    <p class="adHint" id="adHint" hidden>A short ad plays before each download. Thanks for keeping ReelSprout free.</p>
+    <p class="adHint" id="adHint" hidden>A short ad plays before you save or share each video. Thanks for keeping ReelSprout free.</p>
     <div class="prog" id="prog" hidden><i></i></div>
     <p class="monNote" id="monNote"></p>
     <div class="outs" id="outs"></div>
@@ -795,7 +795,8 @@ function addResult(r){const box=document.createElement('div');box.className='out
   const info=document.createElement('div');const pp=document.createElement('p');let warn='';
   if(r.fk==='appstore'){if(r.total<15||r.total>30)warn+=' · not 15–30 s';if(r.audio&&r.audio!=='aac')warn+=' · audio not AAC'}
   pp.textContent=`${FMTS[r.fk].l} · ${r.dims} · ${(r.blob.size/1048576).toFixed(1)} MB · ${fmt(r.total)}${r.audio?'':' · no audio'}${warn}`;info.append(pp);
-  const b=document.createElement('button');b.className='btn';b.type='button';b.textContent='Download';b.onclick=()=>save(r);box.append(v,info,b);$('#outs').prepend(box);
+  const b=document.createElement('button');b.className='btn';b.type='button';b.textContent=NATIVE?'Save':'Download';b.onclick=()=>save(r);box.append(v,info,b);
+  if(NATIVE){const sb=document.createElement('button');sb.className='btn';sb.type='button';sb.textContent='Share';sb.onclick=()=>shareIt(r);box.append(sb)}$('#outs').prepend(box);
   while($('#outs').children.length>6)$('#outs').lastElementChild.remove()}
 /* ---------- rewarded ad before export (Android/iOS app only) ---------- */
 const ADMOB_REWARDED={android:'ca-app-pub-2452250229562082/9287677438',ios:'ca-app-pub-2452250229562082/9259757271'};
@@ -831,15 +832,22 @@ async function runRender(list){if(!S.shots.length){$('#monNote').textContent='Ad
   finally{btns.forEach(b=>b.disabled=false);progEl.hidden=true;updFmtUI();draw(+scrub.value);if(list.length===1)$('#monNote').textContent='Done. Tap the thumbnail to watch with sound.'}}
 $('#render').onclick=()=>runRender([S.fmt]);
 function b64(blob){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(blob)})}
-async function save(r){const mn=$('#monNote');
-  /* the rewarded ad plays before the first download of each video */
-  if(!r.unlocked){const g=await rewardGate();if(g==='cancel'){mn.textContent='Download cancelled.';return}
-    if(g==='short'){mn.textContent='Watch the whole ad to download your video.';return}r.unlocked=true}
-  try{const C=window.Capacitor;if(C&&C.isNativePlatform&&C.isNativePlatform()){const{Filesystem,Share}=C.Plugins;mn.textContent='Saving…';
-      const w=await Filesystem.writeFile({path:r.name,data:await b64(r.blob),directory:'CACHE'});await Share.share({title:r.name,files:[w.uri]});mn.textContent='Shared.';return}
+async function unlock(r){if(r.unlocked)return true;const mn=$('#monNote'),g=await rewardGate();
+  if(g==='cancel'){mn.textContent='Cancelled.';return false}if(g==='short'){mn.textContent='Watch the whole ad to get your video.';return false}r.unlocked=true;return true}
+/* app: write the video to a temp file once, reuse it for Save and Share */
+async function tempFile(r){if(r.uri)return r.uri;const{Filesystem}=window.Capacitor.Plugins;const w=await Filesystem.writeFile({path:r.name,data:await b64(r.blob),directory:'CACHE'});r.uri=w.uri;return r.uri}
+let albumId=null;
+async function galleryAlbum(Media){if(albumId)return albumId;const find=async()=>((await Media.getAlbums()).albums||[]).find(a=>a.name==='ReelSprout');
+  let a=await find();if(!a){await Media.createAlbum({name:'ReelSprout'});a=await find()}albumId=a&&a.identifier;return albumId}
+async function save(r){const mn=$('#monNote');if(!(await unlock(r)))return;
+  try{const C=window.Capacitor;if(NATIVE){const{Media}=C.Plugins;mn.textContent='Saving to your gallery…';const uri=await tempFile(r);
+      const opt={path:uri,fileName:r.name.replace(/\.\w+$/,'')};if(C.getPlatform()==='android')opt.albumIdentifier=await galleryAlbum(Media);
+      await Media.saveVideo(opt);mn.textContent=C.getPlatform()==='ios'?'Saved to Photos.':'Saved to your gallery, in the ReelSprout album.';return}
     if(dl){await dl.save({filename:r.name,data:r.blob});mn.textContent='Saved '+r.name;return}
     const a=document.createElement('a');a.href=URL.createObjectURL(r.blob);a.download=r.name;document.body.append(a);a.click();a.remove();mn.textContent='Downloading '+r.name}
-  catch(e){mn.textContent=e&&e.code==='declined'?'Download cancelled.':'Couldn’t save here: '+(e&&(e.message||e.code)||e)}}
+  catch(e){console.warn(e);mn.textContent=e&&e.code==='declined'?'Download cancelled.':'Couldn’t save the video: '+(e&&(e.message||e.code)||e)+'. Try Share → Save instead.'}}
+async function shareIt(r){const mn=$('#monNote');if(!(await unlock(r)))return;
+  try{const{Share}=window.Capacitor.Plugins;await Share.share({title:r.name,files:[await tempFile(r)]})}catch(e){if(!/cancel/i.test(String(e&&e.message)))mn.textContent='Couldn’t open sharing: '+(e&&e.message||e)}}
 try{window.claude&&window.claude.use&&window.claude.use('downloads').then(d=>{dl=d}).catch(()=>{})}catch{}
 
 /* ---------- start ---------- */
