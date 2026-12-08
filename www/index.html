@@ -291,7 +291,7 @@ label.f{display:block;font-weight:600;font-size:13px;margin:12px 0 6px;color:var
     <div class="qual" id="qual" role="group" aria-label="Quality"><button type="button" data-v="720">720p · faster</button><button type="button" data-v="1080">1080p · sharper</button></div>
     <button class="render" id="render" type="button">Render MP4</button>
     <div class="adRow" id="adRow" hidden><span class="spin" aria-hidden="true"></span><span id="adMsg">Loading a short ad…</span><button class="btn small" type="button" id="adCancel">Cancel</button></div>
-    <p class="adHint" id="adHint" hidden>A short ad plays before each export. Thanks for keeping ReelSprout free.</p>
+    <p class="adHint" id="adHint" hidden>A short ad plays before each download. Thanks for keeping ReelSprout free.</p>
     <div class="prog" id="prog" hidden><i></i></div>
     <p class="monNote" id="monNote"></p>
     <div class="outs" id="outs"></div>
@@ -822,9 +822,7 @@ async function rewardGate(){const C=window.Capacitor,AdMob=C&&C.Plugins&&C.Plugi
   finally{row.hidden=true;hs.forEach(h=>{try{h.remove()}catch{}})}
   if(cancelled)return'cancel';if(!shown)return'go';return got?'go':'short'}
 async function runRender(list){if(!S.shots.length){$('#monNote').textContent='Add at least one screenshot first.';return}
-  {const btns=[$('#render')];btns.forEach(b=>b.disabled=true);const g=await rewardGate();btns.forEach(b=>b.disabled=false);
-   if(g==='cancel'){$('#monNote').textContent='Export cancelled.';return}
-   if(g==='short'){$('#monNote').textContent='Watch the whole ad to export your video.';return}}
+
   stop();const btns=[$('#render'),$('#play')];btns.forEach(b=>b.disabled=true);progEl.hidden=false;
   try{await document.fonts.ready;await ensureFont();
     for(let i=0;i<list.length;i++){prog(0);const lab=list.length>1?`${FMTS[list[i]].l} (${i+1}/${list.length})`:FMTS[list[i]].l;addResult(await renderOne(list[i],lab))}
@@ -834,6 +832,9 @@ async function runRender(list){if(!S.shots.length){$('#monNote').textContent='Ad
 $('#render').onclick=()=>runRender([S.fmt]);
 function b64(blob){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(blob)})}
 async function save(r){const mn=$('#monNote');
+  /* the rewarded ad plays before the first download of each video */
+  if(!r.unlocked){const g=await rewardGate();if(g==='cancel'){mn.textContent='Download cancelled.';return}
+    if(g==='short'){mn.textContent='Watch the whole ad to download your video.';return}r.unlocked=true}
   try{const C=window.Capacitor;if(C&&C.isNativePlatform&&C.isNativePlatform()){const{Filesystem,Share}=C.Plugins;mn.textContent='Saving…';
       const w=await Filesystem.writeFile({path:r.name,data:await b64(r.blob),directory:'CACHE'});await Share.share({title:r.name,files:[w.uri]});mn.textContent='Shared.';return}
     if(dl){await dl.save({filename:r.name,data:r.blob});mn.textContent='Saved '+r.name;return}
