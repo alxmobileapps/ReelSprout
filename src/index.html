@@ -444,13 +444,19 @@ function fitRot(ar,cw,ch,rot){const c=Math.abs(Math.cos(rot)),sn=Math.abs(Math.s
 function phone(sh,u,sc,bx,by,bw,bh,scrim,mode){const its=itemsOf(sh),n=its.length,pm=sh.ptr||'rise',stg=pm==='all'?0:.18,an=pm==='all'?'rise':pm;
   if(n<2)return frame(sh,u,sc,bx+bw/2,by+bh/2,bw,bh,0,an,0,scrim);
   const arr=sh.arr||'aligned',cxm=bx+bw/2,cym=by+bh/2,sl=[];
-  {/* side by side (row) or one above another (col); neighbours overlap by at most the scene's overlap % */
-    const col=mode==='col',ov=clamp((sh.ovl==null?10:sh.ovl)/100,.05,.25),L=col?bh:bw,cl=L/(n-(n-1)*ov),g=-cl*ov,mid=(n-1)/2;
+  {/* side by side (row) or one above another (col). Spacing is measured on what you see: each photo's frame
+       (bezel included, tilt included) covers its neighbour by exactly the scene's overlap % of the smaller one */
+    const col=mode==='col',ov=clamp((sh.ovl==null?10:sh.ovl)/100,.05,.25),mid=(n-1)/2;
     const rots=arr==='fan'?(n===2?[-.1,.1]:[-.13,0,.13]):arr==='center'?(n===2?[0,.12]:[-.13,0,.13]):arr==='stack'?[-.05,.03,.07]:[0,0,0];
-    its.forEach((m,k)=>{const cw=col?bw:cl,ch=col?cl:bh,ccx=col?cxm:bx+cl/2+k*(cl+g),ccy=col?by+cl/2+k*(cl+g):cym;
-      const shrink=arr==='aligned'?1:arr==='center'&&k!==(n===2?0:1)?.86:.88,f=fitRot(arOf(m),cw*shrink,ch*shrink,rots[k]);
-      const free=col?(cw-f.w*1.08)/2:(ch-f.h*1.08)/2,o=arr==='stagger'?(k%2?1:-1):arr==='stack'?(n>1?(k/(n-1))*2-1:0):arr==='fan'?-Math.abs(k-mid)/Math.max(1,mid)*(col?0:-1):0;
-      const off=o*Math.max(0,Math.min(free,(col?f.w:f.h)*.12));sl.push({k,x:ccx+(col?off:0),y:ccy+(col?0:off),w:f.w,h:f.h,r:rots[k]})});
+    const sz=its.map((m,k)=>{const shrink=arr==='aligned'?1:arr==='center'&&k!==(n===2?0:1)?.86:.88,r=rots[k],f=fitRot(arOf(m),col?bw*shrink:1e6,col?1e6:bh*shrink,r);
+      const c=Math.abs(Math.cos(r)),sn=Math.abs(Math.sin(r));return{w:f.w,h:f.h,vw:(f.w*c+f.h*sn)*1.08,vh:(f.w*sn+f.h*c)*1.08}});
+    const along=q=>col?q.vh:q.vw,span=()=>sz.reduce((t,q,k)=>t+along(q)-(k?ov*Math.min(along(sz[k-1]),along(q)):0),0);
+    const fitK=Math.min(1,(col?bh:bw)/span());sz.forEach(q=>{q.w*=fitK;q.h*=fitK;q.vw*=fitK;q.vh*=fitK});
+    let pos=(col?by:bx)+((col?bh:bw)-span())/2;
+    sz.forEach((q,k)=>{const a=along(q);if(k)pos-=ov*Math.min(along(sz[k-1]),a);const c=pos+a/2;pos+=a;
+      const o=arr==='stagger'?(k%2?1:-1):arr==='stack'?(n>1?(k/(n-1))*2-1:0):arr==='fan'?-Math.abs(k-mid)/Math.max(1,mid)*(col?0:-1):0;
+      const cross=col?q.vw:q.vh,free=((col?bw:bh)-cross)/2,off=o*Math.max(0,Math.min(free,cross*.12));
+      sl.push({k,x:col?cxm+off:c,y:col?c:cym+off,w:q.w,h:q.h,r:rots[k]})});
     if(arr==='center'&&n===3){const m=sl.splice(1,1)[0];sl.push(m)}}
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
   for(const q of sl){const side=q.x<cxm-2?-1:q.x>cxm+2?1:(q.k%2?1:-1);const r=frame(its[q.k],u-q.k*stg,sc,q.x,q.y,q.w,q.h,q.r,an,side,null);x0=Math.min(x0,r.x);y0=Math.min(y0,r.y);x1=Math.max(x1,r.x+r.w);y1=Math.max(y1,r.y+r.h)}
