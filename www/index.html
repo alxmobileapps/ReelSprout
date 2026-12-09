@@ -450,7 +450,7 @@ function frame(m,t,sc,mx,my,fw0,fh0,rot,anim,side,scrim){const ar=arOf(m);let fh
     case'flip':{const b=eBack(t/.55);sx=Math.max(.01,b);a=clamp(t/.15);break}
     case'stardust':case'rainbow':{/* flies in on an arc and leaves a trail behind it */
       const sd=side||1,path=tt=>{const q=eOut(clamp(tt/.9));return[mx+sd*W*.62*(1-q),my+H*.3*(1-q)-Math.sin(Math.PI*q)*H*.12]};
-      if(anim==='rainbow')trail(anim,path,t,fw,sd,mx);else post=()=>trail(anim,path,t,fw,sd,mx);const[px,py]=path(t);dx=px-mx;dy=py-my;sx=sy=.55+.45*eOut(t/.9);a=clamp(t*6);break}
+      trail(anim,anim==='stardust'?tt=>{const[x,y]=path(tt);return[x,y+fh*.42*(.55+.45*eOut(tt/.9))]}:path,t,fw,sd,mx);/* drawn first so it stays behind; stardust runs along the photo's bottom edge */const[px,py]=path(t);dx=px-mx;dy=py-my;sx=sy=.55+.45*eOut(t/.9);a=clamp(t*6);break}
     default:dy=90*(1-e);sx=sy=.93+.07*e;a=clamp(t*6)}
   cx.save();cx.globalAlpha*=a;cx.translate(mx+dx,my+dy);if(rot)cx.rotate(rot);cx.scale(sx,sy);
   cx.save();cx.shadowColor='rgba(0,0,0,.35)';cx.shadowBlur=60;cx.shadowOffsetY=26;rr(cx,-fw/2-pad,-fh/2-pad,fw+2*pad,fh+2*pad,R+pad);cx.fillStyle='#14121a';cx.fill();cx.restore();
@@ -480,7 +480,7 @@ function phone(sh,u,sc,bx,by,bw,bh,scrim,mode){const its=itemsOf(sh),n=its.lengt
   const arr=sh.arr||'aligned',cxm=bx+bw/2,cym=by+bh/2,sl=[];
   {/* side by side (row) or one above another (col). Spacing is measured on what you see: each photo's frame
        (bezel included, tilt included) covers its neighbour by exactly the scene's overlap % of the smaller one */
-    const col=mode==='col',ov=clamp((sh.ovl==null?10:sh.ovl)/100,.05,.25),mid=(n-1)/2;
+    const col=mode==='col',ov0=clamp((sh.ovl==null?10:sh.ovl)/100,0,.3),ov=ov0>0?ov0:-.05/* 0% = a small space between photos */,mid=(n-1)/2;
     const rots=arr==='fan'?(n===2?[-.1,.1]:[-.13,0,.13]):arr==='center'?(n===2?[0,.12]:[-.13,0,.13]):arr==='stack'?[-.05,.03,.07]:[0,0,0];
     const sz=its.map((m,k)=>{const shrink=arr==='aligned'?1:arr==='center'&&k!==(n===2?0:1)?.86:.88,r=rots[k],f=fitRot(arOf(m),col?bw*shrink:1e6,col?1e6:bh*shrink,r);
       const c=Math.abs(Math.cos(r)),sn=Math.abs(Math.sin(r));return{w:f.w,h:f.h,vw:(f.w*c+f.h*sn)*1.08,vh:(f.w*sn+f.h*c)*1.08}});
@@ -633,7 +633,7 @@ function renderEditor(){const isShot=typeof SEL==='number',o=curOf(SEL),L=o.look
       <details class="grp" id="grpPh"${S.phOpen?' open':''}><summary>Photos and clips <span class="cnt">${itemsOf(sh).length} of 3</span></summary><div class="grpIn">
       <div class="its" data-its style="margin-top:4px"></div>
       <div data-arr><label class="f">Arrangement</label><div class="seg" data-seg="arr">${ARRS.map(([v,l])=>`<button type="button" data-v="${v}">${l}</button>`).join('')}</div>
-      <label class="f" for="ovlIn">Overlap: <span data-ovlv></span></label><input id="ovlIn" type="range" min="5" max="25" step="1" class="rng">
+      <label class="f" for="ovlIn">Overlap: <span data-ovlv></span></label><input id="ovlIn" type="range" min="0" max="30" step="1" class="rng">
       <p class="fname" data-arrnote style="margin:6px 0 0"></p></div>
       <div data-clip></div></div></details>
       <label class="f">Voiceover</label><div class="row" data-vo></div>`;
