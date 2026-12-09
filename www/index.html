@@ -436,25 +436,26 @@ const LAYOUTS=[['textTop','Text top, image below'],['textBottom','Image top, tex
 function layoutOf(sh){return sh&&sh.layout||LAYOUTS[0][0]}
 /* phone frame fitted in box (bx,by,bw,bh); returns the final screen rect */
 const ARRS=[['aligned','Aligned'],['fan','Fan'],['center','Center straight'],['stack','Stacked'],['stagger','Staggered'],['alternate','Alternate']];
-const PTRS=[['rise','Rise'],['pop','Pop'],['fade','Fade'],['slide','Slide in'],['drop','Drop'],['flip','Flip'],['stardust','Stardust trail'],['rainbow','Rainbow trail'],['confetti','Confetti'],['all','All at once']];
+const PTRS=[['rise','Rise'],['pop','Pop'],['fade','Fade'],['slide','Slide in'],['drop','Drop'],['flip','Flip'],['stardust','Stardust trail'],['rainbow','Rainbow trail'],['confetti','Confetti'],['roll','Roll'],['all','All at once']];
 function itemsOf(sh){return sh?[sh,...(sh.more||[])]:[]}
 const hasClip=o=>itemsOf(o).some(m=>m.vid);
 function arOf(m){return(m.img.videoWidth||m.img.width)/(m.img.videoHeight||m.img.height)||.5625}
 /* one framed photo/clip centred at (mx,my), fitted inside fw0 x fh0; t = seconds since it starts entering */
 function frame(m,t,sc,mx,my,fw0,fh0,rot,anim,side,scrim){const ar=arOf(m);let fh=fh0,fw=fh*ar;if(fw>fw0){fw=fw0;fh=fw/ar}
   const rect={x:mx-fw/2,y:my-fh/2,w:fw,h:fh};if(t<0)return rect;
-  const pad=Math.max(10,fw*.03),R=Math.min(fw,fh)*.08,e=eOut(t/.55);let a=1,dx=0,dy=0,sx=1,sy=1,post=null;
+  const pad=Math.max(10,fw*.03),R=Math.min(fw,fh)*.08,e=eOut(t/.55);let a=1,dx=0,dy=0,sx=1,sy=1,post=null,spin=0;
   switch(anim){case'pop':{const b=eBack(t/.5);sx=sy=Math.max(.01,b);a=clamp(t/.12);break}
     case'fade':a=e;break;
     case'slide':dx=(side||1)*W*.8*(1-e);a=clamp(e*1.6);break;
     case'drop':dy=-H*.75*(1-eBounce(t/.8));a=clamp(t*8);break;
+    case'roll':{/* rolls in from its side like a wheel, turning twice, and settles in its spot */const sd=side||1,q=eOut(clamp(t/.9));dx=sd*W*.85*(1-q);spin=-sd*Math.PI*4*(1-q);a=clamp(t*6);break}
     case'confetti':dy=-H*.75*(1-eBounce(t/.8));a=clamp(t*8);post=()=>confetti(t-.3,mx,my,fw,fh,rot);break;
     case'flip':{const b=eBack(t/.55);sx=Math.max(.01,b);a=clamp(t/.15);break}
     case'stardust':case'rainbow':{/* flies in on an arc and leaves a trail behind it */
       const sd=side||1,path=tt=>{const q=eOut(clamp(tt/.9));return[mx+sd*W*.62*(1-q),my+H*.3*(1-q)-Math.sin(Math.PI*q)*H*.12]};
       trail(anim,anim==='stardust'?tt=>{const[x,y]=path(tt);return[x,y+fh*.42*(.55+.45*eOut(tt/.9))]}:path,t,fw,sd,mx);/* drawn first so it stays behind; stardust runs along the photo's bottom edge */const[px,py]=path(t);dx=px-mx;dy=py-my;sx=sy=.55+.45*eOut(t/.9);a=clamp(t*6);break}
     default:dy=90*(1-e);sx=sy=.93+.07*e;a=clamp(t*6)}
-  cx.save();cx.globalAlpha*=a;cx.translate(mx+dx,my+dy);if(rot)cx.rotate(rot);cx.scale(sx,sy);
+  cx.save();cx.globalAlpha*=a;cx.translate(mx+dx,my+dy);if(rot||spin)cx.rotate((rot||0)+spin);cx.scale(sx,sy);
   cx.save();cx.shadowColor='rgba(0,0,0,.35)';cx.shadowBlur=60;cx.shadowOffsetY=26;rr(cx,-fw/2-pad,-fh/2-pad,fw+2*pad,fh+2*pad,R+pad);cx.fillStyle='#14121a';cx.fill();cx.restore();
   rr(cx,-fw/2,-fh/2,fw,fh,R);cx.clip();cx.fillStyle='#000';cx.fillRect(-fw/2,-fh/2,fw,fh);cover(cx,m.img,-fw/2,-fh/2,fw,fh,m.vid?1:1+.05*clamp(t/sc.d));
   if(scrim==='bottom'){const g=cx.createLinearGradient(0,fh*.05,0,fh/2);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.72)');cx.fillStyle=g;cx.fillRect(-fw/2,fh*.05,fw,fh*.45)}
