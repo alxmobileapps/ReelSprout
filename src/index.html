@@ -335,7 +335,7 @@ const S={name:'Bloom Blitz',tagline:'Match flowers. Beat the clock.',icon:null,s
   bg:{type:'theme',c1:'#ff5a36',c2:'#5b3df5',grad:true,img:null,vid:null,blur:6,dark:30,pan:true,shapes:true},
   layout:'textTop',
   ovPos:'bottom',
-  tx:{font:'poppins',size:'m',col:'',outline:false,outCol:'',outW:16,shadow:true,glow:false,box:false,boxCol:'',boxA:1,anim:'fadeUp',upper:false,align:'center',ls:0,lh:1.14,grad:false,grad2:'#ffd43b'}};
+  tx:{font:'poppins',size:'m',col:'',outline:false,outCol:'',outW:16,shadow:true,glow:false,box:false,boxCol:'',boxA:1,anim:'fadeUp',aspd:'normal',upper:false,align:'center',ls:0,lh:1.14,grad:false,grad2:'#ffd43b'}};
 /* every scene (opening, screenshots/clips, ending) owns its look: theme, text style and background */
 const DEF_TX=Object.assign({},S.tx,{size:'s'}),DEF_BG=Object.assign({},S.bg);
 function newLook(o){return{tpl:'pop',tx:Object.assign({},DEF_TX,o||{}),bg:Object.assign({},DEF_BG)}}
@@ -352,6 +352,7 @@ const FONTS={poppins:{n:'Poppins',h:800,b:600,k:1,l:'Poppins — bold, clean'},m
   bangers:{n:'Bangers',h:400,b:400,k:1.14,l:'Bangers — comic, loud'},luckiest:{n:'Luckiest Guy',h:400,b:400,k:.94,l:'Luckiest Guy — cartoon'},blackops:{n:'Black Ops One',h:400,b:400,k:.92,l:'Black Ops One — military'},
   press:{n:'Press Start 2P',h:400,b:400,k:.72,l:'Press Start 2P — pixel'},marker:{n:'Permanent Marker',h:400,b:400,k:.95,l:'Permanent Marker — hand-drawn'},pacifico:{n:'Pacifico',h:400,b:400,k:.88,l:'Pacifico — script'}};
 const ANIMS=[['fadeUp','Fade up'],['pop','Pop'],['bounce','Bounce'],['typewriter','Typewriter'],['words','Word by word'],['wave','Wave'],['slide','Slide in'],['flip','Flip'],['zoomBlur','Zoom blur'],['glitch','Glitch'],['neon','Neon flicker'],['sweep','Highlight sweep'],['none','None']];
+const ASPDS=[['normal','Normal',1],['fast','Fast',1.6],['slow','Slow',.65],['vslow','Very slow',.45]];
 const SZ={s:.82,m:1,l:1.18,xl:1.36};
 const TRANS=[['fade','Fade'],['slide','Slide'],['zoom','Zoom'],['wipe','Wipe'],['whip','Whip blur'],['flash','Flash'],['spin','Spin'],['none','None (cut)']];
 const GENERIC=['Simple from the very first tap','Everything you need in one place','Made to save you time','Looks great on every phone','Free to download'];
@@ -395,7 +396,7 @@ const hash=n=>{const v=Math.sin(n*12.9898+78.233)*43758.5453;return v-Math.floor
 const eBounce=x=>{x=clamp(x);const n=7.5625,d=2.75;if(x<1/d)return n*x*x;if(x<2/d)return n*(x-=1.5/d)*x+.75;if(x<2.5/d)return n*(x-=2.25/d)*x+.9375;return n*(x-=2.625/d)*x+.984375};
 
 /* animated text block; u = seconds since this text should start; x is the anchor for align */
-function textDraw(lay,y,u,col,x=W/2,align='center'){const anim=S.tx.anim,lh=lay.lh,base=cx.globalAlpha;setLay(lay);
+function textDraw(lay,y,u,col,x=W/2,align='center'){u*=(ASPDS.find(a=>a[0]===S.tx.aspd)||ASPDS[0])[2];const anim=S.tx.anim,lh=lay.lh,base=cx.globalAlpha;setLay(lay);
   const start=l=>{setLay(lay);const w=cx.measureText(l).width;return align==='center'?x-w/2:align==='right'?x-w:x};
   const dir=align==='right'?1:align==='left'?-1:0,all=(o={})=>lay.L.forEach((l,i)=>drawLine(l,x,y+i*lh,lay,col,align,o));
   const block=(sc,a)=>{setLay(lay);const mw=Math.max(...lay.L.map(l=>cx.measureText(l).width)),bx=align==='center'?x:align==='left'?x+mw/2:x-mw/2,by=y+lay.h/2;
@@ -707,22 +708,23 @@ function renderEditor(){const isShot=typeof SEL==='number',o=curOf(SEL),L=o.look
     ${showDur?`<label class="pill">Duration<select data-o="dur">${opts(DURS)}</select></label>`:''}
     ${isShot?`<label class="pill">Photo motion<select data-o="ptr">${opts(PTRS)}</select></label>`:''}
     <label class="pill">Font<select data-t="font">${opts(Object.entries(FONTS).map(([k,f])=>[k,f.n]))}</select></label>
-    <label class="pill">Text animation<select data-t="anim">${opts(ANIMS)}</select></label>
+    <label class="pill">Text animation<select data-t="anim">${opts(ANIMS)}</select></label><label class="pill">Text animation speed<select data-t="aspd">${opts(ASPDS)}</select></label>
     <label class="pill">Text size<select data-t="size">${opts([['s','S'],['m','M'],['l','L'],['xl','XL']])}</select></label></div>`;
   lk.querySelectorAll('select[data-o]').forEach(el=>{const k=el.dataset.o;if(k==='dur'&&!DURS.some(d=>d[0]===o.dur))el.insertAdjacentHTML('afterbegin',`<option value="${o.dur}">${o.dur} s</option>`);el.value=String(o[k]);
     el.onchange=()=>{o[k]=k==='dur'?+el.value:el.value;refresh();k==='dur'?go():k==='ptr'?previewCut(me(),-.05):previewCut(me(),Math.max(.7,tdOf(TL.L,me())))}});
-  lk.querySelectorAll('select[data-t]').forEach(el=>{const k=el.dataset.t;el.value=L.tx[k];el.onchange=async()=>{L.tx[k]=el.value;if(k==='font')await ensureFont();k==='anim'?previewCut(me(),.2):go()}});
+  lk.querySelectorAll('select[data-t]').forEach(el=>{const k=el.dataset.t;el.value=L.tx[k]||el.options[0].value;el.onchange=async()=>{L.tx[k]=el.value;if(k==='font')await ensureFont();k==='anim'||k==='aspd'?previewCut(me(),.2):go()}});
   /* copy the whole look and motion from any other scene */
   const cp=$('#copyBox');cp.className='copy';
   if(SEL===0){/* scene 1 sets the look for the scenes after it */
     cp.innerHTML=`<label class="chk sm"><input type="checkbox" id="applyNext"> Apply to succeeding scenes</label><span class="fname">Changes here also update scenes 2${S.shots.length>2?'–'+S.shots.length:''}. You’re asked first before a scene you edited yourself is changed.</span>`;
-    const ck=cp.querySelector('#applyNext');ck.checked=S.applyNext;ck.onchange=()=>{S.applyNext=ck.checked;S.applyMode='';if(S.applyNext)propagate(true)}}
+    const ck=cp.querySelector('#applyNext');ck.checked=S.applyNext;ck.onchange=async()=>{if(ck.checked&&S.shots.length>1&&await ask('Apply scene 1 to the scenes after it?',`Scene${S.shots.length>2?'s 2–'+S.shots.length:' 2'} will get scene 1’s look and motion, replacing what they have now.`,[['yes','Apply',1],['no','Cancel']])!=='yes'){ck.checked=false;return}
+      S.applyNext=ck.checked;S.applyMode='';if(S.applyNext){S.applyMode='all';await propagate(true);S.applyMode=''}}}
   else{const all=[['intro','Opening'],...S.shots.map((_,k)=>[k,`Scene ${k+1}`]),['end','Ending']].filter(([v])=>v!==SEL);
     cp.innerHTML=`<span>Copy look and motion from</span><select>${all.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select><button type="button" class="btn small">Copy</button>`;
     const cs=cp.querySelector('select');if(isShot&&SEL>0)cs.value=String(SEL-1);
     cp.querySelector('button').onclick=async()=>{const v=cs.value,src=curOf(v==='intro'||v==='end'?v:+v);if(!src)return;
       const name=SEL==='intro'?'The opening':SEL==='end'?'The ending':`Scene ${SEL+1}`,from=v==='intro'?'the opening':v==='end'?'the ending':`Scene ${+v+1}`;
-      if(o.custom&&await ask('Replace your changes?',`${name} has its own look. Copy ${from}’s look and motion over it?`,[['yes','Copy',1],['no','Cancel']])!=='yes')return;
+      if(await ask(o.custom?'Replace your changes?':'Copy the look and motion?',o.custom?`${name} has its own look. Copy ${from}’s look and motion over it?`:`${name} will get ${from}’s look and motion.`,[['yes','Copy',1],['no','Cancel']])!=='yes')return;
       copyLook(src,o,SEL);o.custom=true;renderShots();refresh();ensureFont().then(go)}}}
 /* look and motion = theme, text style, background, transition, speed, duration, layout */
 function copyLook(src,o,sel){o.look=cloneLook(src.look);if(src.tr&&sel!=='intro')o.tr=src.tr;if(src.spd&&sel!=='intro')o.spd=src.spd;if(src.dur&&!(typeof sel==='number'&&hasClip(o)))o.dur=src.dur;if(typeof sel==='number'&&src.layout){o.layout=src.layout;o.ovPos=src.ovPos;o.shade=!!src.shade;o.arr=src.arr||o.arr;o.ptr=src.ptr||o.ptr;o.ovl=src.ovl}}
