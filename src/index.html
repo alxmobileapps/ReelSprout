@@ -173,6 +173,7 @@ label.f{display:block;font-weight:600;font-size:13px;margin:12px 0 6px;color:var
         <label class="btn" for="iconFile">Upload icon</label>
         <input class="hidden" id="iconFile" type="file" accept="image/*">
       </div>
+      <label class="f">Voiceover</label><div class="row" id="introVo"></div>
       <span class="sample" id="sampleNote">Showing a sample app, “Bloom Blitz” — tap + to add your screenshots.</span>
     </div>
     <div id="ed-scene" hidden></div>
@@ -541,7 +542,7 @@ function outro(sc,u){const k=KU(),cw=CW(),n=layout(S.name||'Your App',cw,104*k,6
 const DURS=[[2.5,'2.5 s'],[1.5,'1.5 s'],[2,'2 s'],[3,'3 s'],[3.5,'3.5 s'],[4,'4 s'],[5,'5 s'],[6,'6 s'],[8,'8 s'],[10,'10 s'],[15,'15 s'],[20,'20 s'],[25,'25 s'],[30,'30 s']];
 function sceneInit(sh){if(!sh.more)sh.more=[];if(!sh.arr)sh.arr=ARRS[0][0];if(!sh.ptr)sh.ptr=PTRS[0][0];if(sh.layout&&sh.look&&sh._sig===undefined)sh._sig=sigOf(sh);if(!sh.layout){sh.layout=LAYOUTS[0][0];sh.ovPos='top';sh.tr=TRANS[0][0];sh.spd=SPEEDS[0][0]}
   if(!sh.look){const o=sh.txo;sh.look=newLook(o?{font:o.font,anim:o.anim,size:o.size,col:o.col}:null);delete sh.txo}if(!sh.dur)sh.dur=DURS[0][0]}
-function scenes(){S.shots.forEach(sceneInit);const L=[];if(S.intro.on)L.push({k:'intro',d:S.intro.dur});
+function scenes(){S.shots.forEach(sceneInit);const L=[];if(S.intro.on)L.push({k:'intro',d:Math.max(S.intro.dur,S.intro.vo?S.intro.vo.duration+.7:0)});
   S.shots.forEach((s,i)=>{const cl=itemsOf(s).filter(m=>m.vid);L.push({k:'shot',d:Math.max(cl.length?Math.max(1,...cl.map(m=>m.len)):s.dur,s.vo?s.vo.duration+.7:0),i})});
   if(S.end.on||!L.length)L.push({k:'outro',d:Math.max(S.end.dur,S.end.vo?S.end.vo.duration+.7:0)});let t=0;for(const s of L){s.t0=t;t+=s.d}return{L,total:t}}
 function trOf(sc){return sc.k==='shot'?S.shots[sc.i].tr:sc.k==='outro'?S.end.tr:'fade'}
@@ -635,7 +636,7 @@ function voRow(vo,o,id){vo.textContent='';const vf=document.createElement('input
   const vb=document.createElement('label');vb.className='voBtn';vb.htmlFor=vf.id;vb.innerHTML=ICO.mic;vb.append(o.vo?' Replace':' Add voiceover');const vn=document.createElement('span');vn.className='fname';vo.append(vb,vf,vn);
   if(o.vo){vn.textContent=`${o.voName} · ${o.vo.duration.toFixed(1)} s`;const x=document.createElement('button');x.type='button';x.className='btn small';x.textContent='Remove';x.onclick=()=>{o.vo=null;renderShots();refresh()};vo.append(x)}
   vf.onchange=async()=>{const f=vf.files[0];if(!f)return;vn.textContent='Reading…';try{const a=new(window.AudioContext||window.webkitAudioContext)();o.vo=reg(await a.decodeAudioData(await f.arrayBuffer()),f,'aud');a.close();o.voName=f.name;renderShots();refresh()}catch{vn.textContent='Couldn’t read that audio file'}}}
-function renderShots(){S.shots.forEach(sceneInit);if(typeof SEL==='number'&&SEL>=S.shots.length)SEL=S.shots.length?S.shots.length-1:'intro';bindLook();renderStrip();renderEditor();voRow($('#endVo'),S.end,'voEnd')}
+function renderShots(){S.shots.forEach(sceneInit);if(typeof SEL==='number'&&SEL>=S.shots.length)SEL=S.shots.length?S.shots.length-1:'intro';bindLook();renderStrip();renderEditor();voRow($('#endVo'),S.end,'voEnd');voRow($('#introVo'),S.intro,'voIntro')}
 function renderStrip(){const st=$('#strip');st.textContent='';
   const mk=(cls,lab,cur,fn)=>{const b=document.createElement('button');b.type='button';b.className='tile '+cls;b.setAttribute('aria-current',String(cur));b.setAttribute('aria-label',lab);b.onclick=fn;st.append(b);return b};
   const it=mk('txt'+(S.intro.on?'':' off'),'Opening scene',SEL==='intro',()=>select('intro'));it.textContent='Intro';
@@ -834,7 +835,7 @@ async function getMusic(total){const key=S.music+'|'+total.toFixed(2)+'|'+(S.upl
   let b=null;try{if(S.music==='beat')b=await makeBeat(total);else if(S.music==='upload'&&S.uploadBuf)b=await fitTrack(S.uploadBuf,total)}catch{b=null}
   musicCache=b;musicKey=key;return b}
 /* music + per-scene voiceovers; music ducks to 25% while a voice plays */
-async function getAudio(total){const voOf=sc=>sc.k==='shot'?S.shots[sc.i]&&S.shots[sc.i].vo:sc.k==='outro'?S.end.vo:null,vos=TL.L.filter(voOf).map(sc=>({t:sc.t0+.2,b:voOf(sc)}));
+async function getAudio(total){const voOf=sc=>sc.k==='shot'?S.shots[sc.i]&&S.shots[sc.i].vo:sc.k==='outro'?S.end.vo:sc.k==='intro'?S.intro.vo:null,vos=TL.L.filter(voOf).map(sc=>({t:sc.t0+.2,b:voOf(sc)}));
   const key=S.music+'|'+total.toFixed(2)+'|'+(S.uploadBuf?S.uploadBuf.length:0)+'|'+vos.map(v=>v.t.toFixed(2)+':'+v.b.length).join(',');if(key===audioKey)return audioCache;
   const m=await getMusic(total);if(!vos.length){audioCache=m;audioKey=key;return m}
   const sr=48000,oc=new OfflineAudioContext(2,Math.ceil(total*sr),sr);
