@@ -277,6 +277,8 @@ label.f{display:block;font-weight:600;font-size:13px;margin:12px 0 6px;color:var
 </div>
 
 <style>
+.toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);z-index:40;display:flex;align-items:center;gap:10px;padding:18px 26px;border-radius:18px;background:var(--field);color:var(--onField);font:700 20px Sora,system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.3);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}.toast svg{width:26px;height:26px}
 .sheetWrap{position:fixed;inset:0;background:rgba(3,25,20,.45);display:grid;align-items:end;justify-items:center;z-index:10}
 #askWrap{z-index:30}/* confirmations always sit on top of other sheets */
 .sheet{width:min(100%,560px);max-height:88dvh;overflow:auto;background:var(--card);color:var(--ink);border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:grid;gap:12px}
@@ -310,6 +312,7 @@ label.f{display:block;font-weight:600;font-size:13px;margin:12px 0 6px;color:var
   .app.big{grid-template-rows:auto minmax(0,1fr) 0 auto}.app.big .stage{grid-template-columns:1fr;justify-items:center;align-content:center;padding:12px}
   .app.big #stage{grid-row:auto;height:auto;width:min(100%,calc(min(64dvh,760px) * var(--ar,.5625)));justify-self:center;cursor:zoom-out}.app.big .strip,.app.big .panel{display:none}
 }</style>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <div class="sheetWrap" id="askWrap" hidden><div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="askT"><h2 id="askT" style="font-size:19px"></h2><p class="monNote" id="askM"></p><div id="askB" style="display:grid;gap:8px"></div></div></div>
 <div class="sheetWrap" id="projWrap" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pjH">
   <div class="shTop"><h2 id="pjH">My projects</h2><button class="ib" id="closeProj" type="button" aria-label="Close"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -1009,11 +1012,13 @@ async function tempFile(r){if(r.uri)return r.uri;const{Filesystem}=window.Capaci
 let albumId=null;
 async function galleryAlbum(Media){if(albumId)return albumId;const find=async()=>((await Media.getAlbums()).albums||[]).find(a=>a.name==='ReelSprout');
   let a=await find();if(!a){await Media.createAlbum({name:'ReelSprout'});a=await find()}albumId=a&&a.identifier;return albumId}
+let toastT=0;function toast(msg,ms=2000){const t=$('#toast');t.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';t.append(msg);t.hidden=false;
+  requestAnimationFrame(()=>t.classList.add('on'));clearTimeout(toastT);toastT=setTimeout(()=>{t.classList.remove('on');setTimeout(()=>{t.hidden=true},250)},ms)}
 async function save(r){const mn=$('#monNote');if(!(await unlock(r)))return;
   try{const C=window.Capacitor;if(NATIVE){const{Media}=C.Plugins;mn.textContent='Saving to your gallery…';const uri=await tempFile(r);
       const opt={path:uri,fileName:r.name.replace(/\.\w+$/,'')};if(C.getPlatform()==='android')opt.albumIdentifier=await galleryAlbum(Media);
-      await Media.saveVideo(opt);mn.textContent=C.getPlatform()==='ios'?'Saved to Photos.':'Saved to your gallery, in the ReelSprout album.';return}
-    if(dl){await dl.save({filename:r.name,data:r.blob});mn.textContent='Saved '+r.name;return}
+      await Media.saveVideo(opt);mn.textContent=C.getPlatform()==='ios'?'Saved to Photos.':'Saved to your gallery, in the ReelSprout album.';toast('Saved!');return}
+    if(dl){await dl.save({filename:r.name,data:r.blob});mn.textContent='Saved '+r.name;toast('Saved!');return}
     const a=document.createElement('a');a.href=URL.createObjectURL(r.blob);a.download=r.name;document.body.append(a);a.click();a.remove();mn.textContent='Downloading '+r.name}
   catch(e){console.warn(e);mn.textContent=e&&e.code==='declined'?'Download cancelled.':'Couldn’t save the video: '+(e&&(e.message||e.code)||e)+'. Try Share → Save instead.'}}
 async function shareIt(r){const mn=$('#monNote');if(!(await unlock(r)))return;
