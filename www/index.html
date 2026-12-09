@@ -272,6 +272,7 @@ label.f{display:block;font-weight:600;font-size:13px;margin:12px 0 6px;color:var
 
 <style>
 .sheetWrap{position:fixed;inset:0;background:rgba(3,25,20,.45);display:grid;align-items:end;justify-items:center;z-index:10}
+#askWrap{z-index:30}/* confirmations always sit on top of other sheets */
 .sheet{width:min(100%,560px);max-height:88dvh;overflow:auto;background:var(--card);color:var(--ink);border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:grid;gap:12px}
 @media(min-width:980px){.sheetWrap{align-items:center}.sheet{border-radius:22px}}
 .shTop{display:flex;align-items:center;justify-content:space-between}.shTop h2{font-size:20px}
