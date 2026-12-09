@@ -32,6 +32,18 @@ button,input,select{font:inherit;font-size:16px}
 .logo{margin:0;line-height:0}.logo img{height:26px;width:auto}.lgD{display:none}
 @media(prefers-color-scheme:dark){.lgL{display:none}.lgD{display:block}}
 :root[data-theme=light] .lgL{display:block}:root[data-theme=light] .lgD{display:none}:root[data-theme=dark] .lgL{display:none}:root[data-theme=dark] .lgD{display:block}
+.barR{display:flex;align-items:center;gap:8px}
+.projBtn{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font-weight:600;font-size:15px;cursor:pointer}
+@media(max-width:420px){.projBtn{padding:0 11px}.pjL{display:none}}
+.plist{display:grid;gap:8px}
+.prow{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+.prow.cur{border-color:var(--field);box-shadow:inset 0 0 0 1px var(--field)}
+.prow img,.prow .ph{width:52px;height:72px;border-radius:8px;object-fit:cover;background:var(--line);display:block}
+.prow .pn{font-weight:600;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:none;border:0;padding:0;color:var(--ink);text-align:left;cursor:pointer;width:100%}
+.prow .pm{font-size:13px;color:var(--mut);margin-top:2px}
+.prow .pa{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:600px){.prow{grid-template-columns:52px minmax(0,1fr)}.prow .pa{grid-column:1/-1;justify-content:flex-start}.prow .pa .btn{flex:1}}
+.prow input.in{min-height:40px;padding:6px 10px}
 .exportBtn{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border:0;border-radius:999px;background:var(--field);color:var(--onField);font-weight:600;font-size:15px;cursor:pointer}
 .hidden{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .bigX{display:none;position:absolute;top:10px;right:12px;z-index:2;align-items:center;gap:6px;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:600;font-size:15px;cursor:pointer}
@@ -40,7 +52,8 @@ button,input,select{font:inherit;font-size:16px}
 <div class="app">
 <header class="bar">
   <h1 class="logo"><img class="lgL" src="/*LOGO_LIGHT*/" alt="ReelSprout"><img class="lgD" src="/*LOGO_DARK*/" alt="ReelSprout"></h1>
-  <button class="exportBtn" id="openExport" type="button"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Export</button>
+  <span class="barR"><button class="projBtn" id="openProj" type="button" aria-label="My projects"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="pjL">Projects</span></button>
+  <button class="exportBtn" id="openExport" type="button"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Export</button></span>
 </header>
 
 <style>
@@ -276,6 +289,11 @@ label.f{display:block;font-weight:600;font-size:13px;margin:12px 0 6px;color:var
   .app.big #stage{grid-row:auto;height:auto;width:min(100%,calc(min(64dvh,760px) * var(--ar,.5625)));justify-self:center;cursor:zoom-out}.app.big .strip,.app.big .panel{display:none}
 }</style>
 <div class="sheetWrap" id="askWrap" hidden><div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="askT"><h2 id="askT" style="font-size:19px"></h2><p class="monNote" id="askM"></p><div id="askB" style="display:grid;gap:8px"></div></div></div>
+<div class="sheetWrap" id="projWrap" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pjH">
+  <div class="shTop"><h2 id="pjH">My projects</h2><button class="ib" id="closeProj" type="button" aria-label="Close"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <button class="render" id="newProj" type="button">+ New project</button>
+  <div class="plist" id="projList"></div>
+  <p class="monNote" id="projNote">Your work saves by itself on this device as you edit.</p></div></div>
 <div class="sheetWrap" id="sheet" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="exH">
     <div class="shTop"><h2 id="exH">Export</h2><button class="ib" id="closeExport" type="button" aria-label="Close"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -297,6 +315,9 @@ let W=1080,H=1920,Q=.5;const FPS=30,TD=.5,PQ=.5;
 const FMTS={'9x16':{w:1080,h:1920,l:'9:16',d:'Shorts, Reels, TikTok'},'4x5':{w:1080,h:1350,l:'4:5',d:'Facebook & Instagram feed'},'1x1':{w:1080,h:1080,l:'1:1',d:'Square feed'},
   '16x9':{w:1920,h:1080,l:'16:9',d:'YouTube, Play Store promo'},'appstore':{w:886,h:1920,l:'App Store',d:'iPhone app preview 886×1920',hd:true}};
 const $=s=>document.querySelector(s);
+/* every uploaded file is remembered next to the picture, clip or sound made from it, so projects can be saved */
+const MEDIA=new WeakMap();let mediaSeq=0;
+function reg(o,blob,kind,id){if(o&&blob)MEDIA.set(o,{id:id||'m'+Date.now().toString(36)+(mediaSeq++).toString(36)+Math.random().toString(36).slice(2,6),blob,kind});return o}
 const cv=$('#stage'),main=cv.getContext('2d');let cx=main;
 const S={name:'Bloom Blitz',tagline:'Match flowers. Beat the clock.',icon:null,shots:[],features:[],tpl:'pop',cta:'Get it on Google Play',per:2.6,music:'beat',uploadBuf:null,sample:true,
   trans:'slide',endSpd:'normal',
@@ -577,7 +598,7 @@ async function loadSample(){const ic=document.createElement('canvas');ic.width=i
 /* ---------- video clips ---------- */
 function loadClip(f,cap){return new Promise((res,rej)=>{const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.crossOrigin='anonymous';
   v.onloadeddata=()=>{const sh={vid:v,img:v,start:0,len:Math.min(30,Math.max(1,v.duration||6)),cap};v.currentTime=Math.min(.5,(v.duration||1)/2);v.addEventListener('seeked',()=>res(sh),{once:true})};
-  v.onerror=()=>rej(new Error('Can’t play that video file'));v.src=typeof f==='string'?f:URL.createObjectURL(f)})}
+  v.onerror=()=>rej(new Error('Can’t play that video file'));if(typeof f!=='string')reg(v,f,'vid');v.src=typeof f==='string'?f:URL.createObjectURL(f)})}
 function activeScenes(t){const r=at(t);return r.one?[[r.one,t-r.one.t0]]:[[r.A,Math.min(t-r.A.t0,r.A.d)],[r.B,Math.max(0,t-r.B.t0)]]}
 function allVids(){const v=[];S.shots.forEach(sh=>{itemsOf(sh).forEach(m=>m.vid&&v.push(m.vid));sh.look&&sh.look.bg.vid&&v.push(sh.look.bg.vid)});[S.intro,S.end].forEach(x=>x.look.bg.vid&&v.push(x.look.bg.vid));return v}
 function pauseVids(){for(const v of allVids())if(!v.paused)v.pause()}
@@ -650,7 +671,7 @@ function renderEditor(){const isShot=typeof SEL==='number',o=curOf(SEL),L=o.look
         x.onclick=()=>{if(k===0){const nx=sh.more.shift();['img','vid','start','len'].forEach(f=>sh[f]=nx[f])}else sh.more.splice(k-1,1);renderShots();refresh();go()};d.append(x)}
       ib.append(d)});
     if(its.length<3){const af=document.createElement('input');af.type='file';af.accept='image/*,video/*';af.className='hidden';af.id='addIt'+i;const al=document.createElement('label');al.className='it add';al.htmlFor=af.id;al.textContent='+';al.setAttribute('aria-label','Add a photo or clip to this scene');
-      af.onchange=async()=>{const f=af.files[0];if(!f)return;try{const m=f.type.startsWith('video/')?await loadClip(f,''):{img:await createImageBitmap(f)};delete m.cap;sh.more.push(m);renderShots();refresh();go()}catch(e){console.warn(e)}};ib.append(al,af)}
+      af.onchange=async()=>{const f=af.files[0];if(!f)return;try{const m=f.type.startsWith('video/')?await loadClip(f,''):{img:reg(await createImageBitmap(f),f,'img')};delete m.cap;sh.more.push(m);renderShots();refresh();go()}catch(e){console.warn(e)}};ib.append(al,af)}
     q('[data-arr]').hidden=its.length<2;{const oi=q('#ovlIn'),ov=q('[data-ovlv]');oi.value=sh.ovl==null?10:sh.ovl;ov.textContent=oi.value+'%';oi.oninput=()=>{sh.ovl=+oi.value;ov.textContent=oi.value+'%';refresh();go()}}q('#grpPh').ontoggle=e=>{S.phOpen=e.target.open};
 
     {const ai=q('#arrIn');ai.value=sh.arr;ai.onchange=()=>{sh.arr=ai.value;refresh();go()}}
@@ -662,7 +683,7 @@ function renderEditor(){const isShot=typeof SEL==='number',o=curOf(SEL),L=o.look
     const vo=q('[data-vo]'),vf=document.createElement('input');vf.type='file';vf.accept='audio/*';vf.className='hidden';vf.id='vo'+i;
     const vb=document.createElement('label');vb.className='voBtn';vb.htmlFor=vf.id;vb.innerHTML=ICO.mic;vb.append(sh.vo?' Replace':' Add voiceover');const vn=document.createElement('span');vn.className='fname';vo.append(vb,vf,vn);
     if(sh.vo){vn.textContent=`${sh.voName} · ${sh.vo.duration.toFixed(1)} s`;const x=document.createElement('button');x.type='button';x.className='btn small';x.textContent='Remove';x.onclick=()=>{sh.vo=null;renderShots();refresh()};vo.append(x)}
-    vf.onchange=async()=>{const f=vf.files[0];if(!f)return;vn.textContent='Reading…';try{const a=new(window.AudioContext||window.webkitAudioContext)();sh.vo=await a.decodeAudioData(await f.arrayBuffer());a.close();sh.voName=f.name;renderShots();refresh()}catch{vn.textContent='Couldn’t read that audio file'}}}
+    vf.onchange=async()=>{const f=vf.files[0];if(!f)return;vn.textContent='Reading…';try{const a=new(window.AudioContext||window.webkitAudioContext)();sh.vo=reg(await a.decodeAudioData(await f.arrayBuffer()),f,'aud');a.close();sh.voName=f.name;renderShots();refresh()}catch{vn.textContent='Couldn’t read that audio file'}}}
   /* look and motion pickers, the same for every scene (the opening has no transition in) */
   const lk=$('#edLook'),first=SEL==='intro',showDur=!(isShot&&hasClip(o));
   lk.innerHTML=`<label class="f">Look and motion</label><div class="pills">
@@ -708,6 +729,7 @@ const setBig=on=>$('.app').classList.toggle('big',on);
 cv.addEventListener('click',()=>{if(innerWidth<980)setBig(!$('.app').classList.contains('big'))});$('#bigX').onclick=()=>setBig(false);
 /* Android back button / Escape: close what is open, step back to the opening, then leave the app */
 function goBack(){if(!$('#askWrap').hidden){$('#askB').lastElementChild.click();return true}
+  if(!$('#projWrap').hidden){$('#projWrap').hidden=true;return true}
   if(!$('#sheet').hidden){if(!$('#render').disabled)$('#sheet').hidden=true;return true}
   if($('.app').classList.contains('big')){setBig(false);return true}
   document.querySelectorAll('.grp[open]').forEach(d=>d.open=false);
@@ -720,14 +742,14 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden
 $('#introOn').onchange=e=>{S.intro.on=e.target.checked;renderStrip();refresh();showScene(idxOf(SEL))};
 $('#endOn').onchange=e=>{S.end.on=e.target.checked;renderStrip();refresh();showScene(idxOf(SEL))};
 async function addShots(files){if(S.sampleShots){S.shots=[];S.sampleShots=false}dropSample();const addFrom=S.shots.length;
-  for(const f of files){if(S.shots.length>=8)break;try{if(f.type.startsWith('video/'))S.shots.push(await loadClip(f,nextCap(S.shots.length)));else if(f.type.startsWith('image/'))S.shots.push({img:await createImageBitmap(f),cap:nextCap(S.shots.length)})}catch(e){console.warn(e)}}
+  for(const f of files){if(S.shots.length>=8)break;try{if(f.type.startsWith('video/'))S.shots.push(await loadClip(f,nextCap(S.shots.length)));else if(f.type.startsWith('image/'))S.shots.push({img:reg(await createImageBitmap(f),f,'img'),cap:nextCap(S.shots.length)})}catch(e){console.warn(e)}}
   S.shots.forEach(sceneInit);if(S.applyNext&&S.shots[0])for(let k=Math.max(1,addFrom);k<S.shots.length;k++){copyLook(S.shots[0],S.shots[k],k);S.shots[k]._sig=sigOf(S.shots[k])}
   const first=S.shots.length?Math.min(S.shots.length-1,addFrom):0;SEL=S.shots.length?first:'intro';renderShots();refresh();showScene(idxOf(SEL))}
 $('#shotFile').onchange=e=>{addShots([...e.target.files]);e.target.value=''};
 const stripEl=$('#strip');['dragenter','dragover'].forEach(ev=>stripEl.addEventListener(ev,e=>{e.preventDefault();const a=$('#addTile');a&&a.classList.add('over')}));
 ['dragleave','drop'].forEach(ev=>stripEl.addEventListener(ev,e=>{e.preventDefault();const a=$('#addTile');a&&a.classList.remove('over')}));
 stripEl.addEventListener('drop',e=>addShots([...e.dataTransfer.files]));
-$('#iconFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{dropSample();S.icon=await createImageBitmap(f);S.iconUser=true;$('#iconPrev').src=URL.createObjectURL(f);refresh()}catch{}};
+$('#iconFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{dropSample();S.icon=reg(await createImageBitmap(f),f,'img');S.iconUser=true;$('#iconPrev').src=URL.createObjectURL(f);refresh()}catch{}};
 $('#name').oninput=e=>{S.name=e.target.value;dropSample();refresh()};
 $('#tag').oninput=e=>{S.tagline=e.target.value;dropSample();refresh()};
 $('#cta').oninput=e=>{S.cta=e.target.value||' ';refresh()};
@@ -742,8 +764,8 @@ function showBg(){const t=S.bg.type;$('#bgColors').hidden=t!=='color';$('#bgMedi
 $('#c1').oninput=e=>{S.bg.c1=e.target.value;syncColorInputs();refresh()};$('#c2').oninput=e=>{S.bg.c2=e.target.value;refresh()};$('#grad').onchange=e=>{S.bg.grad=e.target.checked;refresh()};
 $('#bgFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   try{if(f.type.startsWith('video/')){const v=document.createElement('video');v.muted=true;v.loop=true;v.playsInline=true;v.preload='auto';
-      await new Promise((res,rej)=>{v.onloadeddata=res;v.onerror=()=>rej(new Error('bad video'));v.src=URL.createObjectURL(f)});S.bg.vid=v;S.bg.vidName=f.name;S.bg.type='video'}
-    else{S.bg.img=await createImageBitmap(f);S.bg.imgName=f.name;S.bg.type='image'}
+      await new Promise((res,rej)=>{v.onloadeddata=res;v.onerror=()=>rej(new Error('bad video'));v.src=URL.createObjectURL(f)});S.bg.vid=reg(v,f,'bgvid');S.bg.vidName=f.name;S.bg.type='video'}
+    else{S.bg.img=reg(await createImageBitmap(f),f,'img');S.bg.imgName=f.name;S.bg.type='image'}
     S.bg.shapes=false;$('#shapes').checked=false;updBgType();showBg();refresh()}
   catch{$('#bgName').textContent='Couldn’t open that file'}};
 const updBgType=segInit('#bgType',()=>S.bg.type,v=>{S.bg.type=v;S.bg.shapes=v==='theme'||v==='color';$('#shapes').checked=S.bg.shapes;showBg();if((v==='image'&&!S.bg.img)||(v==='video'&&!S.bg.vid))$('#bgFile').click()});
@@ -777,7 +799,7 @@ function previewCut(i,lead=.7){stop();refresh();const sc=TL.L[Math.min(i,TL.L.le
 const mNote=$('#musicNote');
 $('#music').onchange=e=>{S.music=e.target.value;stop();if(S.music==='upload'&&!S.uploadBuf)$('#musicFile').click();mNote.hidden=S.music!=='upload'||!S.uploadBuf};
 $('#musicFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;mNote.hidden=false;mNote.className='note';mNote.textContent='Reading '+f.name+'…';
-  try{const a=new(window.AudioContext||window.webkitAudioContext)();S.uploadBuf=await a.decodeAudioData(await f.arrayBuffer());a.close();audioKey='';mNote.className='note ok';mNote.textContent=f.name+' — loops or trims to fit, with a fade-out. Use music you have the rights to.'}
+  try{const a=new(window.AudioContext||window.webkitAudioContext)();S.uploadBuf=reg(await a.decodeAudioData(await f.arrayBuffer()),f,'aud');S.musicName=f.name;a.close();audioKey='';mNote.className='note ok';mNote.textContent=f.name+' — loops or trims to fit, with a fade-out. Use music you have the rights to.'}
   catch{S.uploadBuf=null;mNote.className='note err';mNote.textContent='Couldn’t read that audio file. Try an MP3 or WAV.'}};
 
 /* ---------- audio ---------- */
@@ -937,7 +959,104 @@ try{window.claude&&window.claude.use&&window.claude.use('downloads').then(d=>{dl
 $('#name').value=S.name;$('#tag').value=S.tagline;$('#cta').value=S.cta;
 applyQ(PQ);document.querySelector('.tpl[data-t=pop]').setAttribute('aria-pressed','true');document.querySelectorAll('.tpl:not([data-t=pop])').forEach(b=>b.setAttribute('aria-pressed','false'));
 refresh();updFmtUI();
-document.fonts.load('800 80px Poppins').catch(()=>{}).then(()=>loadSample()).then(()=>{renderShots();refresh()});
+
+/* ---------- saving: projects live on this device (app folder in the phone app, browser storage on the web) ---------- */
+const Store=(()=>{const FS=NATIVE&&window.Capacitor.Plugins.Filesystem;
+  if(FS){const D='DATA',R='reelsprout';return{
+    async getJSON(k){for(const x of['.json','.json.part'])try{const r=await FS.readFile({path:`${R}/${k}${x}`,directory:D,encoding:'utf8'});return JSON.parse(r.data)}catch{}return null},
+    async putJSON(k,v){await FS.writeFile({path:`${R}/${k}.json.part`,directory:D,encoding:'utf8',data:JSON.stringify(v),recursive:true});try{await FS.deleteFile({path:`${R}/${k}.json`,directory:D})}catch{}await FS.rename({from:`${R}/${k}.json.part`,to:`${R}/${k}.json`,directory:D})},
+    async delJSON(k){try{await FS.deleteFile({path:`${R}/${k}.json`,directory:D})}catch{}},
+    async hasBlob(id){try{await FS.stat({path:`${R}/media/${id}`,directory:D});return true}catch{return false}},
+    async putBlob(id,blob){const p=`${R}/media/${id}.part`,CH=3*1024*1024;/* written in pieces so big clips don't run the phone out of memory */
+      if(!blob.size)await FS.writeFile({path:p,directory:D,data:'',recursive:true});
+      for(let o=0;o<blob.size;o+=CH){const data=await b64(blob.slice(o,o+CH));if(!o)await FS.writeFile({path:p,directory:D,data,recursive:true});else await FS.appendFile({path:p,directory:D,data})}
+      await FS.rename({from:p,to:`${R}/media/${id}`,directory:D})},
+    async getBlob(id){const{uri}=await FS.getUri({path:`${R}/media/${id}`,directory:D});const r=await fetch(window.Capacitor.convertFileSrc(uri));if(!r.ok)throw new Error('missing');return r.blob()},
+    async listBlobs(){try{return(await FS.readdir({path:`${R}/media`,directory:D})).files.map(f=>typeof f==='string'?f:f.name)}catch{return[]}},
+    async delBlob(id){try{await FS.deleteFile({path:`${R}/media/${id}`,directory:D})}catch{}}}}
+  const db=new Promise((res,rej)=>{const r=indexedDB.open('reelsprout',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('media')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});db.catch(()=>{});
+  const run=(st,mode,fn)=>db.then(d=>new Promise((res,rej)=>{const t=d.transaction(st,mode),q=fn(t.objectStore(st));t.oncomplete=()=>res(q&&q.result);t.onerror=t.onabort=()=>rej(t.error)}));
+  return{getJSON:k=>run('kv','readonly',o=>o.get(k)).then(v=>v||null,()=>null),putJSON:(k,v)=>run('kv','readwrite',o=>o.put(v,k)),delJSON:k=>run('kv','readwrite',o=>o.delete(k)),
+    hasBlob:id=>run('media','readonly',o=>o.count(id)).then(n=>n>0),putBlob:(id,b)=>run('media','readwrite',o=>o.put(b,id)),
+    getBlob:id=>run('media','readonly',o=>o.get(id)).then(b=>{if(!b)throw new Error('missing');return b}),listBlobs:()=>run('media','readonly',o=>o.getAllKeys()).then(k=>k||[],()=>[]),delBlob:id=>run('media','readwrite',o=>o.delete(id))}})();
+const KEEP=['name','tagline','cta','icon','iconUser','sample','sampleShots','shots','intro','end','music','musicName','uploadBuf','fmt','q','applyNext','features','tpl'];
+let INDEX={cur:null,list:[]},PROJ=null,lastJSON='',saving=false,saveFail=false;const SAVED=new Set();
+const newId=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+/* turn the project into plain data; pictures, clips and sounds become references to stored files */
+async function serialize(){const blobs=new Map();
+  const med=async(o,kind)=>{let r=MEDIA.get(o);
+    if(!r){/* made inside the app (the sample screens): keep a PNG of it */const c=document.createElement('canvas');c.width=o.width;c.height=o.height;c.getContext('2d').drawImage(o,0,0);
+      reg(o,await new Promise(res=>c.toBlob(res,'image/png')),kind);r=MEDIA.get(o)}
+    blobs.set(r.id,r);return{$m:r.id,k:r.kind,t:r.blob.type||''}};
+  const walk=async v=>{if(v==null||typeof v!=='object')return v;
+    if(v instanceof ImageBitmap||v instanceof HTMLCanvasElement||v instanceof HTMLImageElement)return med(v,'img');
+    if(v instanceof HTMLVideoElement)return MEDIA.has(v)?med(v,'vid'):null;if(v instanceof AudioBuffer)return MEDIA.has(v)?med(v,'aud'):null;
+    if(Array.isArray(v))return Promise.all(v.map(walk));const o={};for(const k of Object.keys(v)){if(typeof v[k]!=='function')o[k]=await walk(v[k])}return o};
+  const data={};for(const k of KEEP)data[k]=await walk(S[k]);return{data,blobs}}
+async function mediaOf(b,k){if(k==='img')return createImageBitmap(b);
+  if(k==='aud'){const a=new(window.AudioContext||window.webkitAudioContext)();try{return await a.decodeAudioData(await b.arrayBuffer())}finally{a.close()}}
+  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.crossOrigin='anonymous';if(k==='bgvid')v.loop=true;
+  await new Promise((res,rej)=>{v.onloadeddata=res;v.onerror=()=>rej(new Error('bad video'));v.src=URL.createObjectURL(b)});return v}
+async function restore(d){const cache=new Map();
+  const get=r=>{if(!cache.has(r.$m))cache.set(r.$m,(async()=>{let b=await Store.getBlob(r.$m);if(r.t&&b.type!==r.t)b=new Blob([b],{type:r.t});const o=await mediaOf(b,r.k);reg(o,b,r.k,r.$m);SAVED.add(r.$m);return o})().catch(e=>{console.warn('media',e);return null}));return cache.get(r.$m)};
+  const walk=async v=>{if(v==null||typeof v!=='object')return v;if(v.$m)return get(v);if(Array.isArray(v))return Promise.all(v.map(walk));const o={};for(const k of Object.keys(v))o[k]=await walk(v[k]);return o};
+  const x=await walk(d);
+  x.shots=(x.shots||[]).filter(sh=>sh&&sh.img);x.shots.forEach(sh=>{sh.more=(sh.more||[]).filter(m=>m&&m.img);if(sh.vid&&sh.img!==sh.vid)sh.img=sh.vid;sh.more.forEach(m=>{if(m.vid)m.img=m.vid})});
+  for(const k of KEEP)if(k in x)S[k]=x[k];S.tx=S.intro.look.tx;S.bg=S.intro.look.bg;
+  for(const L of[S.intro.look,S.end.look,...S.shots.map(sh=>sh.look).filter(Boolean)]){if(L.bg.type==='video'&&!L.bg.vid)L.bg.type='theme';if(L.bg.type==='image'&&!L.bg.img)L.bg.type='theme'}
+  if(S.music==='upload'&&!S.uploadBuf)S.music='beat';
+  $('#name').value=S.name||'';$('#tag').value=S.tagline||'';$('#cta').value=(S.cta||'').trim();$('#sampleNote').hidden=!S.sample;
+  const ic=S.icon&&MEDIA.get(S.icon);if(ic)$('#iconPrev').src=URL.createObjectURL(ic.blob);else $('#iconPrev').removeAttribute('src');
+  $('#music').value=S.music;if(S.music==='upload'&&S.uploadBuf){mNote.hidden=false;mNote.className='note ok';mNote.textContent=(S.musicName||'Your track')+' — loops or trims to fit, with a fade-out. Use music you have the rights to.'}else mNote.hidden=true;
+  audioKey='';musicKey='';SEL='intro';updFmtUI();await ensureFont().catch(()=>{})}
+function projName(){const e=INDEX.list.find(x=>x.id===PROJ);return e&&e.named?e.name:S.sample?'Sample video':(S.name||'').trim()||'Untitled video'}
+function thumb(){try{const c=document.createElement('canvas'),k=120/cv.width;c.width=120;c.height=Math.round(cv.height*k);c.getContext('2d').drawImage(cv,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.6)}catch{return''}}
+async function gc(){const keep=new Set();INDEX.list.forEach(e=>(e.mids||[]).forEach(id=>keep.add(id)));for(const id of await Store.listBlobs()){if(!keep.has(id)&&!/\.part$/.test(id)){await Store.delBlob(id);SAVED.delete(id)}}}
+async function autosave(){if(saving||!PROJ||!$('#render')||$('#render').disabled)return;saving=true;
+  try{const{data,blobs}=await serialize(),js=JSON.stringify(data);
+    if(js!==lastJSON){for(const[id,r]of blobs)if(!SAVED.has(id)){if(!(await Store.hasBlob(id)))await Store.putBlob(id,r.blob);SAVED.add(id)}
+      await Store.putJSON('p_'+PROJ,{v:1,data});lastJSON=js;
+      let e=INDEX.list.find(x=>x.id===PROJ);if(!e){e={id:PROJ,named:false};INDEX.list.unshift(e)}
+      const mids=[...blobs.keys()],was=(e.mids||[]).join();e.mids=mids;e.t=Date.now();e.size=js.length+[...blobs.values()].reduce((t,r)=>t+r.blob.size,0);e.thumb=thumb();if(!e.named)e.name=projName();
+      INDEX.cur=PROJ;await Store.putJSON('index',INDEX);if(was&&was!==mids.join())await gc();saveFail=false}}
+  catch(err){console.warn('save',err);saveFail=true}finally{saving=false}}
+setInterval(autosave,2000);document.addEventListener('visibilitychange',()=>{if(document.hidden)autosave()});
+try{const A=NATIVE&&window.Capacitor.Plugins.App;if(A)A.addListener('pause',()=>autosave())}catch{}
+async function boot(){try{INDEX=(await Store.getJSON('index'))||INDEX}catch{}if(!Array.isArray(INDEX.list))INDEX.list=[];
+  PROJ=INDEX.cur&&(INDEX.list.some(e=>e.id===INDEX.cur)||INDEX.fresh===INDEX.cur)?INDEX.cur:(INDEX.list[0]&&INDEX.list[0].id)||newId();
+  const p=INDEX.list.some(e=>e.id===PROJ)?await Store.getJSON('p_'+PROJ):null;
+  if(p&&p.data){try{await restore(p.data);lastJSON=JSON.stringify(p.data);return}catch(e){console.warn('restore',e)}}
+  await loadSample()}
+/* ---------- My projects ---------- */
+const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
+const mb=n=>n>=1e6?(n/1e6).toFixed(1)+' MB':Math.max(1,Math.round(n/1e3))+' KB';
+async function switchTo(id){await autosave();INDEX.cur=id;INDEX.fresh=id;await Store.putJSON('index',INDEX);location.reload()}
+function renderProjects(){const box=$('#projList');box.textContent='';
+  const list=INDEX.list.slice().sort((a,b)=>(b.id===PROJ)-(a.id===PROJ)||b.t-a.t);
+  if(!list.length){const p=document.createElement('p');p.className='hint';p.textContent='Nothing saved yet. Start editing and it saves by itself.';box.append(p)}
+  for(const e of list){const r=document.createElement('div');r.className='prow'+(e.id===PROJ?' cur':'');
+    const im=e.thumb?Object.assign(document.createElement('img'),{src:e.thumb,alt:''}):Object.assign(document.createElement('div'),{className:'ph'});
+    const mid=document.createElement('div'),nm=document.createElement('button');nm.type='button';nm.className='pn';nm.textContent=e.id===PROJ?projName():e.name;
+    const meta=document.createElement('div');meta.className='pm';meta.textContent=(e.id===PROJ?'Open now · ':'')+'Edited '+ago(e.t)+' · '+mb(e.size||0);mid.append(nm,meta);
+    nm.onclick=()=>{if(e.id!==PROJ)switchTo(e.id)};
+    const act=document.createElement('div');act.className='pa';
+    const btn=(l,f)=>{const b=document.createElement('button');b.type='button';b.className='btn small';b.textContent=l;b.onclick=f;act.append(b)};
+    if(e.id!==PROJ)btn('Open',()=>switchTo(e.id));
+    btn('Rename',()=>{const i=document.createElement('input');i.className='in';i.maxLength=40;i.value=nm.textContent;nm.replaceWith(i);i.focus();i.select();
+      const done=async()=>{const v=i.value.trim();if(v){e.name=v;e.named=true}else e.named=false;await Store.putJSON('index',INDEX);renderProjects()};i.onblur=done;i.onkeydown=k=>{if(k.key==='Enter')i.blur()}});
+    btn('Duplicate',async()=>{await autosave();const p=await Store.getJSON('p_'+e.id);if(!p)return;const id=newId();await Store.putJSON('p_'+id,p);
+      INDEX.list.unshift(Object.assign({},e,{id,name:(e.id===PROJ?projName():e.name)+' copy',named:true,t:Date.now()}));await Store.putJSON('index',INDEX);renderProjects()});
+    btn('Delete',async()=>{const n=e.id===PROJ?projName():e.name;if(await ask('Delete “'+n+'”?','This removes the project and its photos and clips from this device. Videos you already saved to your gallery stay.',[['del','Delete',true],['no','Keep it']])!=='del')return;
+      INDEX.list=INDEX.list.filter(x=>x.id!==e.id);await Store.delJSON('p_'+e.id);await gc();
+      if(e.id===PROJ){INDEX.cur=INDEX.list[0]?INDEX.list[0].id:newId();INDEX.fresh=INDEX.cur;PROJ=null;await Store.putJSON('index',INDEX);location.reload();return}
+      await Store.putJSON('index',INDEX);renderProjects()});
+    r.append(im,mid,act);box.append(r)}
+  $('#projNote').textContent=saveFail?'Couldn’t save the latest changes on this device. Free up some space, then keep editing.':'Your work saves by itself on this device as you edit.'}
+$('#openProj').onclick=async()=>{await autosave();renderProjects();$('#projWrap').hidden=false};
+$('#closeProj').onclick=()=>{$('#projWrap').hidden=true};$('#projWrap').addEventListener('click',e=>{if(e.target.id==='projWrap')$('#projWrap').hidden=true});
+$('#newProj').onclick=()=>switchTo(newId());
+window.RS={S,get PROJ(){return PROJ},get INDEX(){return INDEX}};/* for automated checks */
+document.fonts.load('800 80px Poppins').catch(()=>{}).then(()=>boot()).then(()=>{renderShots();refresh();showScene(0)});
 }
 </script>
 </body>
