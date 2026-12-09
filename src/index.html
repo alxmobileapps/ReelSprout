@@ -417,19 +417,22 @@ const LAYOUTS=[['textTop','Text top, image below'],['textBottom','Image top, tex
 function layoutOf(sh){return sh&&sh.layout||LAYOUTS[0][0]}
 /* phone frame fitted in box (bx,by,bw,bh); returns the final screen rect */
 const ARRS=[['aligned','Aligned'],['fan','Fan'],['center','Center straight'],['stack','Stacked'],['stagger','Staggered']];
-const PTRS=[['rise','Rise'],['pop','Pop'],['fade','Fade'],['slide','Slide in'],['drop','Drop'],['flip','Flip'],['all','All at once']];
+const PTRS=[['rise','Rise'],['pop','Pop'],['fade','Fade'],['slide','Slide in'],['drop','Drop'],['flip','Flip'],['stardust','Stardust trail'],['rainbow','Rainbow trail'],['all','All at once']];
 function itemsOf(sh){return sh?[sh,...(sh.more||[])]:[]}
 const hasClip=o=>itemsOf(o).some(m=>m.vid);
 function arOf(m){return(m.img.videoWidth||m.img.width)/(m.img.videoHeight||m.img.height)||.5625}
 /* one framed photo/clip centred at (mx,my), fitted inside fw0 x fh0; t = seconds since it starts entering */
 function frame(m,t,sc,mx,my,fw0,fh0,rot,anim,side,scrim){const ar=arOf(m);let fh=fh0,fw=fh*ar;if(fw>fw0){fw=fw0;fh=fw/ar}
   const rect={x:mx-fw/2,y:my-fh/2,w:fw,h:fh};if(t<0)return rect;
-  const pad=Math.max(10,fw*.03),R=Math.min(fw,fh)*.08,e=eOut(t/.55);let a=1,dx=0,dy=0,sx=1,sy=1;
+  const pad=Math.max(10,fw*.03),R=Math.min(fw,fh)*.08,e=eOut(t/.55);let a=1,dx=0,dy=0,sx=1,sy=1,post=null;
   switch(anim){case'pop':{const b=eBack(t/.5);sx=sy=Math.max(.01,b);a=clamp(t/.12);break}
     case'fade':a=e;break;
     case'slide':dx=(side||1)*W*.8*(1-e);a=clamp(e*1.6);break;
     case'drop':dy=-H*.75*(1-eBounce(t/.8));a=clamp(t*8);break;
     case'flip':{const b=eBack(t/.55);sx=Math.max(.01,b);a=clamp(t/.15);break}
+    case'stardust':case'rainbow':{/* flies in on an arc and leaves a trail behind it */
+      const sd=side||1,path=tt=>{const q=eOut(clamp(tt/.9));return[mx+sd*W*.62*(1-q),my+H*.3*(1-q)-Math.sin(Math.PI*q)*H*.12]};
+      if(anim==='rainbow')trail(anim,path,t,fw,sd,mx);else post=()=>trail(anim,path,t,fw,sd,mx);const[px,py]=path(t);dx=px-mx;dy=py-my;sx=sy=.55+.45*eOut(t/.9);a=clamp(t*6);break}
     default:dy=90*(1-e);sx=sy=.93+.07*e;a=clamp(t*6)}
   cx.save();cx.globalAlpha*=a;cx.translate(mx+dx,my+dy);if(rot)cx.rotate(rot);cx.scale(sx,sy);
   cx.save();cx.shadowColor='rgba(0,0,0,.35)';cx.shadowBlur=60;cx.shadowOffsetY=26;rr(cx,-fw/2-pad,-fh/2-pad,fw+2*pad,fh+2*pad,R+pad);cx.fillStyle='#14121a';cx.fill();cx.restore();
@@ -437,7 +440,20 @@ function frame(m,t,sc,mx,my,fw0,fh0,rot,anim,side,scrim){const ar=arOf(m);let fh
   if(scrim==='bottom'){const g=cx.createLinearGradient(0,fh*.05,0,fh/2);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.72)');cx.fillStyle=g;cx.fillRect(-fw/2,fh*.05,fw,fh*.45)}
   else if(scrim==='top'){const g=cx.createLinearGradient(0,-fh/2,0,-fh*.05);g.addColorStop(0,'rgba(0,0,0,.72)');g.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=g;cx.fillRect(-fw/2,-fh/2,fw,fh*.45)}
   else if(scrim==='center'){const g=cx.createLinearGradient(0,-fh*.28,0,fh*.28);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.5,'rgba(0,0,0,.68)');g.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=g;cx.fillRect(-fw/2,-fh*.28,fw,fh*.56)}
-  cx.restore();return rect}
+  cx.restore();if(post)post();return rect}
+/* trails for the Stardust and Rainbow photo motions; they fade out after the photo lands */
+const RAINBOW=['#ff3b30','#ff9500','#ffcc00','#34c759','#0a84ff','#5e5ce6','#bf5af2'];
+function trail(kind,path,t,fw,sd,seed){const T=.9,life=.8,dt=.02;if(t>T+life)return;cx.save();
+  /* the trail is laid down along the flight path; each piece fades out on its own after it is left behind */
+  const n=Math.floor(Math.min(t,T)/dt);
+  if(kind==='rainbow'){const bw=fw*.055;cx.lineCap='round';cx.lineJoin='round';cx.lineWidth=bw;
+    for(let i=0;i<n;i++){const t0=i*dt,t1=t0+dt,age=t-t1;if(age<0||age>life)continue;const[x0,y0]=path(t0),[x1,y1]=path(t1),ang=Math.atan2(y1-y0,x1-x0)+Math.PI/2,ox=Math.cos(ang),oy=Math.sin(ang);
+      cx.globalAlpha=(1-age/life)*.95;RAINBOW.forEach((c,q)=>{const o=(q-(RAINBOW.length-1)/2)*bw;cx.strokeStyle=c;cx.beginPath();cx.moveTo(x0+ox*o,y0+oy*o);cx.lineTo(x1+ox*o,y1+oy*o);cx.stroke()})}}
+  else{for(let i=0;i<n;i++)for(let p2=0;p2<3;p2++){const te=i*dt,age=t-te;if(age>life)continue;const id=i*3+p2,[x,y]=path(te),h1=hash(id*7.3+seed*.01),h2=hash(id*3.1+seed*.02),h3=hash(id*11.7);
+      const jx=(h1-.5)*fw*.7+(h1-.5)*age*120,jy=(h2-.5)*fw*.7+age*60,r=(1-age/life*.6)*fw*(.05+.06*h3)+7,tw=.65+.35*Math.sin(t*20+id);
+      cx.globalAlpha=(1-age/life)*tw;cx.fillStyle=id%3?'#ffe27a':'#ffffff';cx.shadowColor='rgba(255,230,140,.95)';cx.shadowBlur=r*1.6;cx.save();cx.translate(x+jx,y+jy);cx.rotate(h3*Math.PI+age*3);
+      cx.beginPath();for(let q=0;q<8;q++){const ra=q%2?r*.28:r,an=q*Math.PI/4;cx.lineTo(Math.cos(an)*ra,Math.sin(an)*ra)}cx.closePath();cx.fill();cx.restore()}}
+  cx.restore()}
 /* the scene's photos/clips inside the layout's image box (bx,by,bw,bh); returns the area they cover */
 /* largest frame of aspect ar that, rotated by rot (plus its bezel), fits in cw x ch */
 function fitRot(ar,cw,ch,rot){const c=Math.abs(Math.cos(rot)),sn=Math.abs(Math.sin(rot)),k=1.08;let fh=Math.min(ch/(k*(ar*sn+c)),cw/(k*(ar*c+sn)));return{w:fh*ar,h:fh}}
