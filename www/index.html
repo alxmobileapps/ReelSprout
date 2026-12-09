@@ -760,8 +760,16 @@ $('#sheet').onclick=e=>{if(e.target.id==='sheet'&&!$('#render').disabled)$('#she
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden&&!$('#render').disabled)$('#sheet').hidden=true});
 $('#introOn').onchange=e=>{S.intro.on=e.target.checked;renderStrip();refresh();showScene(idxOf(SEL))};
 $('#endOn').onchange=e=>{S.end.on=e.target.checked;renderStrip();refresh();showScene(idxOf(SEL))};
-async function addShots(files){if(S.sampleShots){S.shots=[];S.sampleShots=false}dropSample();const addFrom=S.shots.length;
-  for(const f of files){if(S.shots.length>=8)break;try{if(f.type.startsWith('video/'))S.shots.push(await loadClip(f,nextCap(S.shots.length)));else if(f.type.startsWith('image/'))S.shots.push({img:reg(await createImageBitmap(f),f,'img'),cap:nextCap(S.shots.length)})}catch(e){console.warn(e)}}
+async function addShots(files){files=files.filter(f=>/^(image|video)\//.test(f.type));if(!files.length)return;
+  /* several files picked: all in one scene (up to 3 per scene) or a scene for each */
+  let per=1;if(files.length>1){const g=files.length<=3;
+    const v=await ask(`Add ${files.length} files`,g?'Put them together in one scene, or give each its own scene?':'A scene holds up to 3 photos or clips. Group them 3 to a scene, or give each its own scene?',
+      [['one',g?'All in 1 scene':'3 per scene',true],['each','1 scene each'],['no','Cancel']]);if(v==='no')return;per=v==='one'?3:1}
+  if(S.sampleShots){S.shots=[];S.sampleShots=false}dropSample();const addFrom=S.shots.length;
+  const item=async(f,cap)=>f.type.startsWith('video/')?await loadClip(f,cap):{img:reg(await createImageBitmap(f),f,'img'),cap};
+  for(let i=0;i<files.length;i+=per){if(S.shots.length>=8)break;let sh=null;
+    for(const f of files.slice(i,i+per)){try{if(!sh)sh=await item(f,nextCap(S.shots.length));else{const m=await item(f,'');delete m.cap;(sh.more=sh.more||[]).push(m)}}catch(e){console.warn(e)}}
+    if(sh)S.shots.push(sh)}
   S.shots.forEach(sceneInit);if(S.applyNext&&S.shots[0])for(let k=Math.max(1,addFrom);k<S.shots.length;k++){copyLook(S.shots[0],S.shots[k],k);S.shots[k]._sig=sigOf(S.shots[k])}
   const first=S.shots.length?Math.min(S.shots.length-1,addFrom):0;SEL=S.shots.length?first:'intro';renderShots();refresh();showScene(idxOf(SEL))}
 $('#shotFile').onchange=e=>{addShots([...e.target.files]);e.target.value=''};
