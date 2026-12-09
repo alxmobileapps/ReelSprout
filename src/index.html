@@ -133,6 +133,7 @@ label.f{display:block;font-weight:600;font-size:13px;margin:12px 0 6px;color:var
 .it.add{display:grid;place-items:center;border:1.5px dashed var(--line);color:var(--mut);font-size:24px;cursor:pointer}.itX{position:absolute;top:2px;right:2px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:16px;line-height:1;cursor:pointer}
 .voBtn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 14px;border:1.5px dashed var(--line);border-radius:12px;cursor:pointer;font-weight:600;color:var(--ink)}
 .copy{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);margin-top:12px;font-size:14px;color:var(--mut)}
+.dd{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:600 15px Inter,system-ui,sans-serif;padding:0 10px}
 .copy select{min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-size:15px;padding:4px 8px}
 @media(min-width:980px){
   .app{grid-template-columns:120px minmax(0,1fr) 420px;grid-template-rows:auto minmax(0,1fr)}
@@ -416,7 +417,7 @@ function intro(sc,u){const k=KU(),cw=CW(),n=layout(S.name||'Your App',cw,124*k,7
 const LAYOUTS=[['textTop','Text top, image below'],['textBottom','Image top, text below'],['imgLeft','Image left, text right'],['imgRight','Text left, image right'],['overlay','Text over image']];
 function layoutOf(sh){return sh&&sh.layout||LAYOUTS[0][0]}
 /* phone frame fitted in box (bx,by,bw,bh); returns the final screen rect */
-const ARRS=[['aligned','Aligned'],['fan','Fan'],['center','Center straight'],['stack','Stacked'],['stagger','Staggered']];
+const ARRS=[['aligned','Aligned'],['fan','Fan'],['center','Center straight'],['stack','Stacked'],['stagger','Staggered'],['alternate','Alternate']];
 const PTRS=[['rise','Rise'],['pop','Pop'],['fade','Fade'],['slide','Slide in'],['drop','Drop'],['flip','Flip'],['stardust','Stardust trail'],['rainbow','Rainbow trail'],['all','All at once']];
 function itemsOf(sh){return sh?[sh,...(sh.more||[])]:[]}
 const hasClip=o=>itemsOf(o).some(m=>m.vid);
@@ -463,7 +464,7 @@ function phone(sh,u,sc,bx,by,bw,bh,scrim,mode){const its=itemsOf(sh),n=its.lengt
   {/* side by side (row) or one above another (col). Spacing is measured on what you see: each photo's frame
        (bezel included, tilt included) covers its neighbour by exactly the scene's overlap % of the smaller one */
     const col=mode==='col',ov0=clamp((sh.ovl==null?10:sh.ovl)/100,0,.3),ov=ov0>0?ov0:-.05/* 0% = a small space between photos */,mid=(n-1)/2;
-    const rots=arr==='fan'?(n===2?[-.1,.1]:[-.13,0,.13]):arr==='center'?(n===2?[0,.12]:[-.13,0,.13]):arr==='stack'?[-.05,.03,.07]:[0,0,0];
+    const rots=arr==='fan'?(n===2?[-.1,.1]:[-.13,0,.13]):arr==='center'?(n===2?[0,.12]:[-.13,0,.13]):arr==='stack'?[-.05,.03,.07]:arr==='alternate'?[-.1,.1,-.1]:[0,0,0];
     const sz=its.map((m,k)=>{const shrink=arr==='aligned'?1:arr==='center'&&k!==(n===2?0:1)?.86:.88,r=rots[k],f=fitRot(arOf(m),col?bw*shrink:1e6,col?1e6:bh*shrink,r);
       const c=Math.abs(Math.cos(r)),sn=Math.abs(Math.sin(r));return{w:f.w,h:f.h,vw:(f.w*c+f.h*sn)*1.08,vh:(f.w*sn+f.h*c)*1.08}});
     const along=q=>col?q.vh:q.vw,span=()=>sz.reduce((t,q,k)=>t+along(q)-(k?ov*Math.min(along(sz[k-1]),along(q)):0),0);
@@ -614,7 +615,7 @@ function renderEditor(){const isShot=typeof SEL==='number',o=curOf(SEL),L=o.look
       <div data-ov><label class="f">Text position on image</label><div class="seg" data-seg="ovPos"><button type="button" data-v="top">Top</button><button type="button" data-v="center">Center</button><button type="button" data-v="bottom">Bottom</button></div><label class="f">Dark shade behind text</label><div class="seg" data-seg="shade"><button type="button" data-v="0">Off</button><button type="button" data-v="1">On</button></div></div>
       <details class="grp" id="grpPh"${S.phOpen?' open':''}><summary>Photos and clips <span class="cnt">${itemsOf(sh).length} of 3</span></summary><div class="grpIn">
       <div class="its" data-its style="margin-top:4px"></div>
-      <div data-arr><label class="f">Arrangement</label><div class="seg" data-seg="arr">${ARRS.map(([v,l])=>`<button type="button" data-v="${v}">${l}</button>`).join('')}</div>
+      <div data-arr><label class="f" for="arrIn">Arrangement</label><select class="dd" id="arrIn">${opts(ARRS)}</select>
       <label class="f" for="ovlIn">Overlap: <span data-ovlv></span></label><input id="ovlIn" type="range" min="0" max="30" step="1" class="rng">
       <p class="fname" data-arrnote style="margin:6px 0 0"></p></div>
       <div data-clip></div></div></details>
@@ -640,8 +641,7 @@ function renderEditor(){const isShot=typeof SEL==='number',o=curOf(SEL),L=o.look
       af.onchange=async()=>{const f=af.files[0];if(!f)return;try{const m=f.type.startsWith('video/')?await loadClip(f,''):{img:await createImageBitmap(f)};delete m.cap;sh.more.push(m);renderShots();refresh();go()}catch(e){console.warn(e)}};ib.append(al,af)}
     q('[data-arr]').hidden=its.length<2;{const oi=q('#ovlIn'),ov=q('[data-ovlv]');oi.value=sh.ovl==null?10:sh.ovl;ov.textContent=oi.value+'%';oi.oninput=()=>{sh.ovl=+oi.value;ov.textContent=oi.value+'%';refresh();go()}}q('#grpPh').ontoggle=e=>{S.phOpen=e.target.open};
 
-    const updA=()=>ed.querySelectorAll('[data-seg=arr] button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===sh.arr)));updA();
-    ed.querySelectorAll('[data-seg=arr] button').forEach(b=>b.onclick=()=>{sh.arr=b.dataset.v;updA();refresh();go()});
+    {const ai=q('#arrIn');ai.value=sh.arr;ai.onchange=()=>{sh.arr=ai.value;refresh();go()}}
     const box=q('[data-clip]');its.forEach((m,k)=>{if(!m.vid)return;const dur=m.vid.duration||0,w=document.createElement('div');
       w.innerHTML=`<label class="f">${its.length>1?'Clip '+(k+1):'Clip'}</label><div class="trim"><label>Start <input type="number" min="0" step="0.5"></label><label>Length <input type="number" min="1" step="0.5"></label><span></span></div>`;box.append(w);
       const[stI,lnI]=w.querySelectorAll('input');stI.value=m.start;stI.max=Math.max(0,dur-1).toFixed(1);lnI.value=m.len;w.querySelector('span').textContent='of '+dur.toFixed(1)+' s';
