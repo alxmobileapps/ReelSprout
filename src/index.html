@@ -182,6 +182,7 @@ label.f{display:block;font-weight:600;font-size:13px;margin:12px 0 6px;color:var
       <label class="f" for="cta">Call to action</label>
       <input class="in" id="cta" maxlength="40" list="ctas">
       <datalist id="ctas"><option value="Get it on Google Play"><option value="Download on the App Store"><option value="Play free now"><option value="Try it free today"></datalist>
+      <label class="f">Voiceover</label><div class="row" id="endVo"></div>
     </div>
     <div id="edLook"></div>
     <details class="grp" id="grpText"><summary>Text style</summary><div class="grpIn">
@@ -542,7 +543,7 @@ function sceneInit(sh){if(!sh.more)sh.more=[];if(!sh.arr)sh.arr=ARRS[0][0];if(!s
   if(!sh.look){const o=sh.txo;sh.look=newLook(o?{font:o.font,anim:o.anim,size:o.size,col:o.col}:null);delete sh.txo}if(!sh.dur)sh.dur=DURS[0][0]}
 function scenes(){S.shots.forEach(sceneInit);const L=[];if(S.intro.on)L.push({k:'intro',d:S.intro.dur});
   S.shots.forEach((s,i)=>{const cl=itemsOf(s).filter(m=>m.vid);L.push({k:'shot',d:Math.max(cl.length?Math.max(1,...cl.map(m=>m.len)):s.dur,s.vo?s.vo.duration+.7:0),i})});
-  if(S.end.on||!L.length)L.push({k:'outro',d:S.end.dur});let t=0;for(const s of L){s.t0=t;t+=s.d}return{L,total:t}}
+  if(S.end.on||!L.length)L.push({k:'outro',d:Math.max(S.end.dur,S.end.vo?S.end.vo.duration+.7:0)});let t=0;for(const s of L){s.t0=t;t+=s.d}return{L,total:t}}
 function trOf(sc){return sc.k==='shot'?S.shots[sc.i].tr:sc.k==='outro'?S.end.tr:'fade'}
 /* which scene(s) are on screen at t; during a transition returns A (out), B (in), p 0..1 */
 const SPEEDS=[['normal','Normal',.5],['fast','Fast',.3],['slow','Slow',1],['vslow','Very slow',1.6]];
@@ -629,7 +630,12 @@ function idxOf(sel){const i=TL.L.findIndex(s=>sel==='intro'?s.k==='intro':sel===
 /* point the shared Text style / Background controls at the selected scene's look */
 function bindLook(){const o=curOf(SEL);if(!o||!o.look)return;const L=o.look;S.tx=L.tx;S.bg=L.bg;S.tpl=L.tpl;P=TPL[S.tpl]||TPL.pop;syncControls()}
 function select(sel){if(sel!==SEL)S.applyMode='';SEL=sel;renderShots();showScene(idxOf(sel))}
-function renderShots(){S.shots.forEach(sceneInit);if(typeof SEL==='number'&&SEL>=S.shots.length)SEL=S.shots.length?S.shots.length-1:'intro';bindLook();renderStrip();renderEditor()}
+/* voiceover upload for a scene or the ending; the scene stretches to fit it */
+function voRow(vo,o,id){vo.textContent='';const vf=document.createElement('input');vf.type='file';vf.accept='audio/*';vf.className='hidden';vf.id=id;
+  const vb=document.createElement('label');vb.className='voBtn';vb.htmlFor=vf.id;vb.innerHTML=ICO.mic;vb.append(o.vo?' Replace':' Add voiceover');const vn=document.createElement('span');vn.className='fname';vo.append(vb,vf,vn);
+  if(o.vo){vn.textContent=`${o.voName} · ${o.vo.duration.toFixed(1)} s`;const x=document.createElement('button');x.type='button';x.className='btn small';x.textContent='Remove';x.onclick=()=>{o.vo=null;renderShots();refresh()};vo.append(x)}
+  vf.onchange=async()=>{const f=vf.files[0];if(!f)return;vn.textContent='Reading…';try{const a=new(window.AudioContext||window.webkitAudioContext)();o.vo=reg(await a.decodeAudioData(await f.arrayBuffer()),f,'aud');a.close();o.voName=f.name;renderShots();refresh()}catch{vn.textContent='Couldn’t read that audio file'}}}
+function renderShots(){S.shots.forEach(sceneInit);if(typeof SEL==='number'&&SEL>=S.shots.length)SEL=S.shots.length?S.shots.length-1:'intro';bindLook();renderStrip();renderEditor();voRow($('#endVo'),S.end,'voEnd')}
 function renderStrip(){const st=$('#strip');st.textContent='';
   const mk=(cls,lab,cur,fn)=>{const b=document.createElement('button');b.type='button';b.className='tile '+cls;b.setAttribute('aria-current',String(cur));b.setAttribute('aria-label',lab);b.onclick=fn;st.append(b);return b};
   const it=mk('txt'+(S.intro.on?'':' off'),'Opening scene',SEL==='intro',()=>select('intro'));it.textContent='Intro';
@@ -681,10 +687,7 @@ function renderEditor(){const isShot=typeof SEL==='number',o=curOf(SEL),L=o.look
       const[stI,lnI]=w.querySelectorAll('input');stI.value=m.start;stI.max=Math.max(0,dur-1).toFixed(1);lnI.value=m.len;w.querySelector('span').textContent='of '+dur.toFixed(1)+' s';
       stI.onchange=()=>{m.start=clamp(+stI.value||0,0,Math.max(0,dur-1));m.len=Math.min(m.len,dur-m.start);lnI.value=m.len;refresh()};
       lnI.max=Math.max(1,dur-m.start).toFixed(1);lnI.onchange=()=>{m.len=clamp(+lnI.value||1,1,Math.max(1,dur-m.start));lnI.value=m.len;refresh()}})
-    const vo=q('[data-vo]'),vf=document.createElement('input');vf.type='file';vf.accept='audio/*';vf.className='hidden';vf.id='vo'+i;
-    const vb=document.createElement('label');vb.className='voBtn';vb.htmlFor=vf.id;vb.innerHTML=ICO.mic;vb.append(sh.vo?' Replace':' Add voiceover');const vn=document.createElement('span');vn.className='fname';vo.append(vb,vf,vn);
-    if(sh.vo){vn.textContent=`${sh.voName} · ${sh.vo.duration.toFixed(1)} s`;const x=document.createElement('button');x.type='button';x.className='btn small';x.textContent='Remove';x.onclick=()=>{sh.vo=null;renderShots();refresh()};vo.append(x)}
-    vf.onchange=async()=>{const f=vf.files[0];if(!f)return;vn.textContent='Reading…';try{const a=new(window.AudioContext||window.webkitAudioContext)();sh.vo=reg(await a.decodeAudioData(await f.arrayBuffer()),f,'aud');a.close();sh.voName=f.name;renderShots();refresh()}catch{vn.textContent='Couldn’t read that audio file'}}}
+    voRow(q('[data-vo]'),sh,'vo'+i)}
   /* look and motion pickers, the same for every scene (the opening has no transition in) */
   const lk=$('#edLook'),first=SEL==='intro',showDur=!(isShot&&hasClip(o));
   lk.innerHTML=`<label class="f">Look and motion</label><div class="pills">
@@ -831,7 +834,7 @@ async function getMusic(total){const key=S.music+'|'+total.toFixed(2)+'|'+(S.upl
   let b=null;try{if(S.music==='beat')b=await makeBeat(total);else if(S.music==='upload'&&S.uploadBuf)b=await fitTrack(S.uploadBuf,total)}catch{b=null}
   musicCache=b;musicKey=key;return b}
 /* music + per-scene voiceovers; music ducks to 25% while a voice plays */
-async function getAudio(total){const vos=TL.L.filter(sc=>sc.k==='shot'&&S.shots[sc.i]&&S.shots[sc.i].vo).map(sc=>({t:sc.t0+.2,b:S.shots[sc.i].vo}));
+async function getAudio(total){const voOf=sc=>sc.k==='shot'?S.shots[sc.i]&&S.shots[sc.i].vo:sc.k==='outro'?S.end.vo:null,vos=TL.L.filter(voOf).map(sc=>({t:sc.t0+.2,b:voOf(sc)}));
   const key=S.music+'|'+total.toFixed(2)+'|'+(S.uploadBuf?S.uploadBuf.length:0)+'|'+vos.map(v=>v.t.toFixed(2)+':'+v.b.length).join(',');if(key===audioKey)return audioCache;
   const m=await getMusic(total);if(!vos.length){audioCache=m;audioKey=key;return m}
   const sr=48000,oc=new OfflineAudioContext(2,Math.ceil(total*sr),sr);
