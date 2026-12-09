@@ -444,19 +444,14 @@ function fitRot(ar,cw,ch,rot){const c=Math.abs(Math.cos(rot)),sn=Math.abs(Math.s
 function phone(sh,u,sc,bx,by,bw,bh,scrim,mode){const its=itemsOf(sh),n=its.length,pm=sh.ptr||'rise',stg=pm==='all'?0:.18,an=pm==='all'?'rise':pm;
   if(n<2)return frame(sh,u,sc,bx+bw/2,by+bh/2,bw,bh,0,an,0,scrim);
   const arr=sh.arr||'aligned',cxm=bx+bw/2,cym=by+bh/2,sl=[];
-  if(mode==='row'||mode==='col'){/* side by side (row) or one above another (col): photos never overlap */
-    const col=mode==='col',g=(col?bh:bw)*.04,cl=((col?bh:bw)-g*(n-1))/n,mid=(n-1)/2;
+  {/* side by side (row) or one above another (col); neighbours overlap by at most the scene's overlap % */
+    const col=mode==='col',ov=clamp((sh.ovl==null?10:sh.ovl)/100,.05,.25),L=col?bh:bw,cl=L/(n-(n-1)*ov),g=-cl*ov,mid=(n-1)/2;
     const rots=arr==='fan'?(n===2?[-.1,.1]:[-.13,0,.13]):arr==='center'?(n===2?[0,.12]:[-.13,0,.13]):arr==='stack'?[-.05,.03,.07]:[0,0,0];
     its.forEach((m,k)=>{const cw=col?bw:cl,ch=col?cl:bh,ccx=col?cxm:bx+cl/2+k*(cl+g),ccy=col?by+cl/2+k*(cl+g):cym;
       const shrink=arr==='aligned'?1:arr==='center'&&k!==(n===2?0:1)?.86:.88,f=fitRot(arOf(m),cw*shrink,ch*shrink,rots[k]);
       const free=col?(cw-f.w*1.08)/2:(ch-f.h*1.08)/2,o=arr==='stagger'?(k%2?1:-1):arr==='stack'?(n>1?(k/(n-1))*2-1:0):arr==='fan'?-Math.abs(k-mid)/Math.max(1,mid)*(col?0:-1):0;
       const off=o*Math.max(0,Math.min(free,(col?f.w:f.h)*.12));sl.push({k,x:ccx+(col?off:0),y:ccy+(col?0:off),w:f.w,h:f.h,r:rots[k]})});
     if(arr==='center'&&n===3){const m=sl.splice(1,1)[0];sl.push(m)}}
-  else if(arr==='aligned'||arr==='stagger'){const g=bw*.04,cw=(bw-g*(n-1))/n;its.forEach((m,k)=>sl.push({k,x:bx+cw/2+k*(cw+g),y:cym+(arr==='stagger'?(k-(n-1)/2)*bh*.09:0),w:cw,h:arr==='stagger'?bh*.86:bh,r:0}))}
-  else if(arr==='fan'){const cw=bw*(n===2?.6:.5),sp=(bw-cw)/(n-1),rots=n===2?[-.12,.12]:[-.17,0,.17];its.forEach((m,k)=>sl.push({k,x:bx+cw/2+k*sp,y:cym+Math.abs(k-(n-1)/2)*bh*.05,w:cw,h:bh*.9,r:rots[k]}))}
-  else if(arr==='center'){if(n===2){const cw=bw*.62;sl.push({k:1,x:bx+bw-cw/2,y:cym+bh*.03,w:cw*.9,h:bh*.82,r:.13},{k:0,x:bx+cw/2,y:cym,w:cw,h:bh*.92,r:0})}
-    else{const sw=bw*.44,mw=bw*.5;sl.push({k:1,x:bx+sw/2,y:cym+bh*.04,w:sw,h:bh*.8,r:-.15},{k:2,x:bx+bw-sw/2,y:cym+bh*.04,w:sw,h:bh*.8,r:.15},{k:0,x:cxm,y:cym,w:mw,h:bh*.92,r:0})}}
-  else{const cw=bw*(n===2?.66:.58),ch=bh*(n===2?.74:.64),rots=[-.07,.04,.09];its.forEach((m,k)=>{const f=n===1?0:k/(n-1);sl.push({k,x:bx+cw/2+(bw-cw)*f,y:by+ch/2+(bh-ch)*f,w:cw,h:ch,r:rots[k]})})}
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
   for(const q of sl){const side=q.x<cxm-2?-1:q.x>cxm+2?1:(q.k%2?1:-1);const r=frame(its[q.k],u-q.k*stg,sc,q.x,q.y,q.w,q.h,q.r,an,side,null);x0=Math.min(x0,r.x);y0=Math.min(y0,r.y);x1=Math.max(x1,r.x+r.w);y1=Math.max(y1,r.y+r.h)}
   return{x:x0,y:y0,w:x1-x0,h:y1-y0}}
@@ -471,7 +466,7 @@ function shot(sc,u){const sh=S.shots[sc.i];if(!sh)return;const Lo=layoutOf(sh),c
         const g=cx.createRadialGradient(0,0,0,0,0,ry);g.addColorStop(0,'rgba(0,0,0,.66)');g.addColorStop(.55,'rgba(0,0,0,.5)');g.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=g;cx.fillRect(-ry,-ry,ry*2,ry*2);cx.restore()}
       const al=S.tx.align,tx=al==='left'?r.x+55*k:al==='right'?r.x+r.w-55*k:W/2;textDraw(lay,ty,tu,S.tx.col||(S.tx.box?P.chipInk:'#ffffff'),tx,al)}}
   else{const top=Lo==='textTop',cw=CW(),lay=cap?layout(cap,cw,92*k,60*k,3,'head'):null,ch=lay?lay.h:0,gap=70*vy;
-    const by=top?topM+ch+gap:Math.max(70,170*vy),bh=(top?H-botM:H-botM-ch-gap)-by,bw=Math.min(840*hx,W-120);phone(sh,u,sc,(W-bw)/2,by,bw,bh,false);
+    const by=top?topM+ch+gap:Math.max(70,170*vy),bh=(top?H-botM:H-botM-ch-gap)-by,bw=itemsOf(sh).length>1?W-100*hx:Math.min(840*hx,W-120);phone(sh,u,sc,(W-bw)/2,by,bw,bh,false,'row');
     if(lay){const al=S.tx.align;textDraw(lay,top?topM:H-botM-ch,tu,inkCol(),al==='left'?(W-cw)/2:al==='right'?W-(W-cw)/2:W/2,al)}}
   const n=S.shots.length,dc=inkCol(),base=cx.globalAlpha,dy=H-Math.max(55,118*vy),st=44*k;for(let q=0;q<n;q++){cx.fillStyle=S.tx.box?boxCol():dc;cx.globalAlpha=base*(q===sc.i?.95:.35);rr(cx,W/2-(n*st)/2+q*st+8*k,dy,(q===sc.i?40:20)*k,14*k,7*k);cx.fill()}cx.globalAlpha=base}
 
@@ -598,6 +593,7 @@ function renderEditor(){const isShot=typeof SEL==='number',o=curOf(SEL),L=o.look
       <details class="grp" id="grpPh"${S.phOpen?' open':''}><summary>Photos and clips <span class="cnt">${itemsOf(sh).length} of 3</span></summary><div class="grpIn">
       <div class="its" data-its style="margin-top:4px"></div>
       <div data-arr><label class="f">Arrangement</label><div class="seg" data-seg="arr">${ARRS.map(([v,l])=>`<button type="button" data-v="${v}">${l}</button>`).join('')}</div>
+      <label class="f" for="ovlIn">Overlap: <span data-ovlv></span></label><input id="ovlIn" type="range" min="5" max="25" step="1" class="rng">
       <p class="fname" data-arrnote style="margin:6px 0 0"></p></div>
       <div data-clip></div></div></details>
       <label class="f">Voiceover</label><div class="row" data-vo></div>`;
@@ -608,8 +604,8 @@ function renderEditor(){const isShot=typeof SEL==='number',o=curOf(SEL),L=o.look
       else if(a==='x'){S.shots.splice(i,1);SEL=S.shots.length?Math.min(i,S.shots.length-1):'intro'}else return;renderShots();refresh();showScene(idxOf(SEL))});
     const updL=()=>{ed.querySelectorAll('.lay').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.l===sh.layout)));q('[data-ov]').hidden=sh.layout!=='overlay';
       ed.querySelectorAll('[data-seg=ovPos] button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===sh.ovPos)));ed.querySelectorAll('[data-seg=shade] button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===(sh.shade?'1':'0'))))};updL();
-    const arrNote=()=>{const t=q('[data-arrnote]');if(t)t.textContent=sh.layout==='imgLeft'||sh.layout==='imgRight'?'With text at the side, photos go one above another without overlapping.':sh.layout==='overlay'?'With text over the image, photos sit side by side without overlapping.':''};
-    ed.querySelectorAll('.lay').forEach(b=>b.onclick=()=>{sh.layout=b.dataset.l;updL();arrNote();go()});
+    const arrNote=()=>{const t=q('[data-arrnote]');if(t)t.textContent=(sh.layout==='imgLeft'||sh.layout==='imgRight'?'With text at the side, photos go one above another.':'Photos sit side by side.')+' Each can cover the next by up to the overlap above.'};
+    ed.querySelectorAll('.lay').forEach(b=>b.onclick=()=>{sh.layout=b.dataset.l;updL();arrNote();go()});arrNote();
     ed.querySelectorAll('[data-seg=ovPos] button').forEach(b=>b.onclick=()=>{sh.ovPos=b.dataset.v;updL();go()});
     ed.querySelectorAll('[data-seg=shade] button').forEach(b=>b.onclick=()=>{sh.shade=b.dataset.v==='1';updL();refresh();go()});
     /* photos and clips of this scene */
@@ -620,8 +616,8 @@ function renderEditor(){const isShot=typeof SEL==='number',o=curOf(SEL),L=o.look
       ib.append(d)});
     if(its.length<3){const af=document.createElement('input');af.type='file';af.accept='image/*,video/*';af.className='hidden';af.id='addIt'+i;const al=document.createElement('label');al.className='it add';al.htmlFor=af.id;al.textContent='+';al.setAttribute('aria-label','Add a photo or clip to this scene');
       af.onchange=async()=>{const f=af.files[0];if(!f)return;try{const m=f.type.startsWith('video/')?await loadClip(f,''):{img:await createImageBitmap(f)};delete m.cap;sh.more.push(m);renderShots();refresh();go()}catch(e){console.warn(e)}};ib.append(al,af)}
-    q('[data-arr]').hidden=its.length<2;q('#grpPh').ontoggle=e=>{S.phOpen=e.target.open};
-    q('[data-arrnote]').textContent=sh.layout==='imgLeft'||sh.layout==='imgRight'?'With text at the side, photos go one above another without overlapping.':sh.layout==='overlay'?'With text over the image, photos sit side by side without overlapping.':'';
+    q('[data-arr]').hidden=its.length<2;{const oi=q('#ovlIn'),ov=q('[data-ovlv]');oi.value=sh.ovl==null?10:sh.ovl;ov.textContent=oi.value+'%';oi.oninput=()=>{sh.ovl=+oi.value;ov.textContent=oi.value+'%';refresh();go()}}q('#grpPh').ontoggle=e=>{S.phOpen=e.target.open};
+
     const updA=()=>ed.querySelectorAll('[data-seg=arr] button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===sh.arr)));updA();
     ed.querySelectorAll('[data-seg=arr] button').forEach(b=>b.onclick=()=>{sh.arr=b.dataset.v;updA();refresh();go()});
     const box=q('[data-clip]');its.forEach((m,k)=>{if(!m.vid)return;const dur=m.vid.duration||0,w=document.createElement('div');
@@ -658,8 +654,8 @@ function renderEditor(){const isShot=typeof SEL==='number',o=curOf(SEL),L=o.look
       if(o.custom&&await ask('Replace your changes?',`${name} has its own look. Copy ${from}’s look and motion over it?`,[['yes','Copy',1],['no','Cancel']])!=='yes')return;
       copyLook(src,o,SEL);o.custom=true;renderShots();refresh();ensureFont().then(go)}}}
 /* look and motion = theme, text style, background, transition, speed, duration, layout */
-function copyLook(src,o,sel){o.look=cloneLook(src.look);if(src.tr&&sel!=='intro')o.tr=src.tr;if(src.spd&&sel!=='intro')o.spd=src.spd;if(src.dur&&!(typeof sel==='number'&&hasClip(o)))o.dur=src.dur;if(typeof sel==='number'&&src.layout){o.layout=src.layout;o.ovPos=src.ovPos;o.shade=!!src.shade;o.arr=src.arr||o.arr;o.ptr=src.ptr||o.ptr}}
-function sigOf(o){return JSON.stringify([o.look.tpl,o.look.tx,Object.assign({},o.look.bg,{img:!!o.look.bg.img&&o.look.bg.imgName,vid:!!o.look.bg.vid&&o.look.bg.vidName}),o.tr,o.spd,o.more&&hasClip(o)?0:o.dur,o.layout,o.ovPos,!!o.shade,o.arr,o.ptr])}
+function copyLook(src,o,sel){o.look=cloneLook(src.look);if(src.tr&&sel!=='intro')o.tr=src.tr;if(src.spd&&sel!=='intro')o.spd=src.spd;if(src.dur&&!(typeof sel==='number'&&hasClip(o)))o.dur=src.dur;if(typeof sel==='number'&&src.layout){o.layout=src.layout;o.ovPos=src.ovPos;o.shade=!!src.shade;o.arr=src.arr||o.arr;o.ptr=src.ptr||o.ptr;o.ovl=src.ovl}}
+function sigOf(o){return JSON.stringify([o.look.tpl,o.look.tx,Object.assign({},o.look.bg,{img:!!o.look.bg.img&&o.look.bg.imgName,vid:!!o.look.bg.vid&&o.look.bg.vidName}),o.tr,o.spd,o.more&&hasClip(o)?0:o.dur,o.layout,o.ovPos,!!o.shade,o.arr,o.ptr,o.ovl])}
 /* after any edit: scene 1 pushes its look forward; any other screenshot scene edited by hand is marked as its own */
 let propT=0;function afterEdit(){clearTimeout(propT);propT=setTimeout(()=>{if(SEL===0)propagate(false);else if(typeof SEL==='number'){const sh=S.shots[SEL];if(sh&&sh._sig!==undefined&&sigOf(sh)!==sh._sig)sh.custom=true}},250)}
 async function propagate(force){const a=S.shots[0];if(!a||!S.applyNext)return;const sig=sigOf(a);if(!force&&sig===a._sig)return;a._sig=sig;
