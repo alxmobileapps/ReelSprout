@@ -142,7 +142,10 @@ label.f{display:block;font-weight:600;font-size:13px;margin:12px 0 6px;color:var
 .sw{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px;min-height:44px}.sw input{width:44px;height:36px;border:1px solid var(--line);border-radius:8px;background:none;padding:2px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0 14px}
 .opt{margin-top:10px;padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--line)}.fname{font-size:14px;color:var(--mut);overflow-wrap:anywhere}
-.rng{width:100%;accent-color:var(--field)}.sub{font:600 15px/1.2 Sora,system-ui,sans-serif;margin:16px 0 4px}
+.rng{width:100%;-webkit-appearance:none;appearance:none;height:34px;background:transparent;margin:0;touch-action:pan-y}
+.rng::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:var(--line)}
+.rng::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-10px;border-radius:50%;background:var(--field);border:3px solid var(--card);box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.rng::-moz-range-track{height:6px;border-radius:6px;background:var(--line)}.rng::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--field);border:3px solid var(--card)}.sub{font:600 15px/1.2 Sora,system-ui,sans-serif;margin:16px 0 4px}
 /* scene editor */
 .shead{display:flex;align-items:center;gap:8px}.shead h2{flex:1}
 .ib{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:grid;place-items:center}
@@ -394,7 +397,10 @@ function boxCol(){return S.tx.boxCol||P.chip}
 /* styled line: text drawn at (x,y) top-aligned. opt: noBox, boxOnly, sweep (0..1 box width), color, flat */
 function drawLine(str,x,y,lay,col,align='center',opt={}){if(!str)return;const T=S.tx;setLay(lay);cx.textAlign=align;cx.textBaseline='top';
   if((T.box&&!opt.noBox)||opt.sweep!=null){const w=cx.measureText(str).width,px=lay.p*.3,py=lay.p*.12,x0=align==='center'?x-w/2:align==='right'?x-w:x,k=opt.sweep==null?1:opt.sweep;
-    if(k>0){cx.save();cx.globalAlpha*=T.boxA;cx.fillStyle=boxCol();rr(cx,x0-px,y-py,(w+2*px)*k,lay.p*1.2,lay.p*.22);cx.fill();cx.restore()}}
+    if(k>0){cx.save();cx.globalAlpha*=T.boxA;const m=cx.getTransform(),sc=Math.hypot(m.a,m.b)||1,f=lay.p*.28,OFF=1e4;
+      /* drawn as a blurred shadow of a box placed off to the side, so its edges fade out softly */
+      cx.shadowColor=boxCol();cx.shadowBlur=f*sc;cx.shadowOffsetX=-OFF*m.a;cx.shadowOffsetY=-OFF*m.b;cx.fillStyle='#000';
+      rr(cx,x0-px-f*.35+OFF,y-py-f*.35,(w+2*px)*k+f*.7,lay.p*1.2+f*.7,lay.p*.3);cx.fill();cx.restore()}}
   if(opt.boxOnly)return;
   let fill=opt.color||col;if(T.grad&&!opt.flat&&!opt.color){const g=cx.createLinearGradient(0,y,0,y+lay.p);g.addColorStop(0,col);g.addColorStop(1,T.grad2);fill=g}
   if(T.glow||opt.glow){cx.shadowColor=opt.color||col;cx.shadowBlur=lay.p*.55;cx.shadowOffsetY=0}else if(T.shadow){cx.shadowColor='rgba(0,0,0,.45)';cx.shadowBlur=lay.p*.28;cx.shadowOffsetY=lay.p*.07}
@@ -752,6 +758,13 @@ function ask(title,msg,btns){return new Promise(res=>{const w=$('#askWrap');$('#
 /* export sheet */
 const setBig=on=>$('.app').classList.toggle('big',on);
 cv.addEventListener('click',()=>{if(innerWidth<980)setBig(!$('.app').classList.contains('big'))});$('#bigX').onclick=()=>setBig(false);
+/* sliders: only a drag that starts on the knob moves them; tapping the bar elsewhere is ignored */
+const RNG_LOCK=new Map();
+function nearKnob(el,x){const r=el.getBoundingClientRect(),mn=+el.min||0,mx=+el.max||100,v=(+el.value-mn)/((mx-mn)||1),kw=26;return Math.abs(x-(r.left+kw/2+v*(r.width-kw)))<=30}
+document.addEventListener('touchstart',e=>{const el=e.target;if(!(el instanceof HTMLInputElement)||el.type!=='range')return;if(!nearKnob(el,e.touches[0].clientX))RNG_LOCK.set(el,el.value)},{capture:true,passive:true});
+document.addEventListener('mousedown',e=>{const el=e.target;if(el instanceof HTMLInputElement&&el.type==='range'&&!nearKnob(el,e.clientX))e.preventDefault()},true);
+['input','change'].forEach(ev=>document.addEventListener(ev,e=>{const el=e.target;if(RNG_LOCK.has(el)){el.value=RNG_LOCK.get(el);e.stopImmediatePropagation()}},true));
+['touchend','touchcancel'].forEach(ev=>document.addEventListener(ev,()=>{if(RNG_LOCK.size)setTimeout(()=>RNG_LOCK.clear(),80)},true));
 /* keep the app pinned to the screen: the keyboard or a file picker can scroll the whole page and leave a gap or a blank screen */
 function pin(){if(scrollX||scrollY)scrollTo(0,0);const se=document.scrollingElement;if(se&&se.scrollTop)se.scrollTop=0;if(document.body.scrollTop)document.body.scrollTop=0;const a=$('.app');if(a&&a.scrollTop)a.scrollTop=0}
 addEventListener('scroll',pin,{passive:true});document.addEventListener('scroll',e=>{const t=e.target;if(t===document||t===document.body||t===document.documentElement||(t.classList&&t.classList.contains('app')))pin()},true);
@@ -988,7 +1001,11 @@ function b64(blob){return new Promise((res,rej)=>{const r=new FileReader();r.onl
 async function unlock(r){if(r.unlocked)return true;const mn=$('#monNote'),g=await rewardGate();
   if(g==='cancel'){mn.textContent='Cancelled.';return false}if(g==='short'){mn.textContent='Watch the whole ad to get your video.';return false}r.unlocked=true;return true}
 /* app: write the video to a temp file once, reuse it for Save and Share */
-async function tempFile(r){if(r.uri)return r.uri;const{Filesystem}=window.Capacitor.Plugins;const w=await Filesystem.writeFile({path:r.name,data:await b64(r.blob),directory:'CACHE'});r.uri=w.uri;return r.uri}
+async function tempFile(r){if(r.uri)return r.uri;const{Filesystem}=window.Capacitor.Plugins,mn=$('#monNote'),CH=3*1024*1024,n=r.blob.size;
+  /* in 3 MB pieces: sending a big video in one go runs the phone out of memory */
+  for(let o=0;o<n;o+=CH){mn.textContent=`Preparing the video… ${Math.round(o/n*100)}%`;const data=await b64(r.blob.slice(o,o+CH));
+    if(!o)await Filesystem.writeFile({path:r.name,data,directory:'CACHE'});else await Filesystem.appendFile({path:r.name,data,directory:'CACHE'})}
+  r.uri=(await Filesystem.getUri({path:r.name,directory:'CACHE'})).uri;return r.uri}
 let albumId=null;
 async function galleryAlbum(Media){if(albumId)return albumId;const find=async()=>((await Media.getAlbums()).albums||[]).find(a=>a.name==='ReelSprout');
   let a=await find();if(!a){await Media.createAlbum({name:'ReelSprout'});a=await find()}albumId=a&&a.identifier;return albumId}
