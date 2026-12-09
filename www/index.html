@@ -31,6 +31,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#fef7e5,#0e1815);--ink:light-dark(#053f38,#eef3e6);--mut:light-dark(#56685f,#9db3a6);--card:light-dark(#fffdf6,#14231f);--line:light-dark(#e8dcc0,#24372f);--field:light-dark(#2f8a05,#6ccb2a);--onField:light-dark(#ffffff,#08160f);--acc:var(--field);--accInk:var(--onField);--stageBg:light-dark(#f4ead0,#09120f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
 h1,h2{font-family:Sora,system-ui,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
 button,input,select{font:inherit;font-size:16px}
@@ -59,7 +60,7 @@ button,input,select{font:inherit;font-size:16px}
 @media(max-width:600px){.prow{grid-template-columns:52px minmax(0,1fr)}.prow .pa{grid-column:1/-1;justify-content:flex-start}.prow .pa .btn{flex:1}}
 .prow input.in{min-height:40px;padding:6px 10px}
 .exportBtn{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border:0;border-radius:999px;background:var(--field);color:var(--onField);font-weight:600;font-size:15px;cursor:pointer}
-.hidden{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.hidden{position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;clip-path:inset(50%)}
 .bigX{display:none;position:absolute;top:10px;right:12px;z-index:2;align-items:center;gap:6px;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:600;font-size:15px;cursor:pointer}
 .ico{width:18px;height:18px;flex:none}
 </style>
@@ -290,7 +291,8 @@ label.f{display:block;font-weight:600;font-size:13px;margin:12px 0 6px;color:var
 .adHint{font-size:12px;color:var(--mut);margin:-4px 0 0;text-align:center}
 .outs{display:grid;gap:8px}
 .out{display:flex;gap:10px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:8px}
-.out video{width:64px;height:64px;object-fit:contain;border-radius:8px;background:#000;flex:none}.out div{flex:1}.out p{margin:0;font-size:13px}
+.out .thumb{position:relative;flex:none;width:64px;height:64px;padding:0;border:0;border-radius:8px;background:#000;overflow:hidden;cursor:pointer}.out .thumb::after{content:'';position:absolute;left:50%;top:50%;margin:-11px 0 0 -7px;border-style:solid;border-width:11px 0 11px 17px;border-color:transparent transparent transparent rgba(255,255,255,.92);filter:drop-shadow(0 1px 3px rgba(0,0,0,.6));pointer-events:none;z-index:1}
+.out video{width:100%;height:100%;object-fit:contain;display:block;background:#000}.out video:fullscreen{object-fit:contain}.out div{flex:1}.out p{margin:0;font-size:13px}
 @media(max-width:979px){
   .app{grid-template-columns:70px minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"bar bar" "stage stage" "strip panel" "music music"}
   .app .bar{grid-area:bar}.app .side{display:contents}.app .musicBar{grid-area:music}.app .panel{grid-area:panel}
@@ -750,6 +752,15 @@ function ask(title,msg,btns){return new Promise(res=>{const w=$('#askWrap');$('#
 /* export sheet */
 const setBig=on=>$('.app').classList.toggle('big',on);
 cv.addEventListener('click',()=>{if(innerWidth<980)setBig(!$('.app').classList.contains('big'))});$('#bigX').onclick=()=>setBig(false);
+/* keep the app pinned to the screen: the keyboard or a file picker can scroll the whole page and leave a gap or a blank screen */
+function pin(){if(scrollX||scrollY)scrollTo(0,0);const se=document.scrollingElement;if(se&&se.scrollTop)se.scrollTop=0;if(document.body.scrollTop)document.body.scrollTop=0;const a=$('.app');if(a&&a.scrollTop)a.scrollTop=0}
+addEventListener('scroll',pin,{passive:true});document.addEventListener('scroll',e=>{const t=e.target;if(t===document||t===document.body||t===document.documentElement||(t.classList&&t.classList.contains('app')))pin()},true);
+addEventListener('resize',()=>{setTimeout(pin,80);setTimeout(pin,400)});document.addEventListener('focusout',()=>setTimeout(pin,150));
+/* coming back from the file picker or another app: re-pin and repaint (Android WebView can come back blank) */
+function wake(){pin();const a=$('.app');if(!a)return;a.style.transform='translateZ(0)';requestAnimationFrame(()=>{a.style.transform='';pin();if(!playing)draw(+scrub.value)})}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){wake();setTimeout(wake,300)}});addEventListener('focus',()=>setTimeout(wake,50));
+document.addEventListener('change',e=>{if(e.target&&e.target.type==='file'){wake();setTimeout(wake,300)}},true);
+try{const A=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;if(A)A.addListener('resume',()=>{wake();setTimeout(wake,300)})}catch{}
 /* Android back button / Escape: close what is open, step back to the opening, then leave the app */
 function goBack(){if(!$('#askWrap').hidden){$('#askB').lastElementChild.click();return true}
   if(!$('#projWrap').hidden){$('#projWrap').hidden=true;return true}
@@ -925,13 +936,19 @@ async function renderOne(fk,label){useFmt(fk);TL=scenes();const total=TL.total;a
   try{$('#monNote').textContent=label+': preparing music…';const audio=await getAudio(total);const codec=await pickCodec();
     $('#monNote').textContent=label+(codec?': rendering frames…':': recording in real time…');
     const r=codec?await encodeMp4(codec,total,audio):await recordRealtime(total,audio);
+    try{const sh=TL.L.find(x=>x.k==='shot')||TL.L[0],tp=Math.min(total-.1,sh.t0+Math.min(sh.d*.6,1.6));await syncVid(tp,true);draw(tp);
+      const c=document.createElement('canvas'),k=200/Math.max(cv.width,cv.height);c.width=Math.round(cv.width*k);c.height=Math.round(cv.height*k);c.getContext('2d').drawImage(cv,0,0,c.width,c.height);r.poster=c.toDataURL('image/jpeg',.75)}catch(e){console.warn('poster',e)}
     const ext=r.blob.type.includes('webm')?'webm':'mp4';r.name=`${slug(S.name)}-${fk}-${Math.round(Math.min(W,H)*qf(fk))}p.${ext}`;r.total=total;r.dims=`${cv.width}×${cv.height}`;r.fk=fk;return r}
   finally{useFmt(S.fmt);applyQ(PQ);TL=scenes()}}
-function addResult(r){const box=document.createElement('div');box.className='out show';const v=document.createElement('video');v.controls=true;v.playsInline=true;v.muted=true;v.src=URL.createObjectURL(r.blob);v.onplay=()=>{v.muted=false};
+function addResult(r){const box=document.createElement('div');box.className='out show';const v=document.createElement('video');v.playsInline=true;v.muted=true;v.preload='metadata';if(r.poster)v.poster=r.poster;v.src=URL.createObjectURL(r.blob);
+  /* small thumbnail; tap opens it full screen with sound */
+  const th=document.createElement('button');th.type='button';th.className='thumb';th.setAttribute('aria-label','Watch the video');th.append(v);
+  th.onclick=async()=>{v.controls=true;v.muted=false;try{await(v.requestFullscreen?v.requestFullscreen():v.webkitEnterFullscreen&&v.webkitEnterFullscreen())}catch{}v.play().catch(()=>{})};
+  v.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement){v.pause();v.controls=false;v.muted=true}});v.addEventListener('webkitendfullscreen',()=>{v.pause();v.controls=false;v.muted=true});
   const info=document.createElement('div');const pp=document.createElement('p');let warn='';
   if(r.fk==='appstore'){if(r.total<15||r.total>30)warn+=' · not 15–30 s';if(r.audio&&r.audio!=='aac')warn+=' · audio not AAC'}
   pp.textContent=`${FMTS[r.fk].l} · ${r.dims} · ${(r.blob.size/1048576).toFixed(1)} MB · ${fmt(r.total)}${r.audio?'':' · no audio'}${warn}`;info.append(pp);
-  const b=document.createElement('button');b.className='btn';b.type='button';b.textContent=NATIVE?'Save':'Download';b.onclick=()=>save(r);box.append(v,info,b);
+  const b=document.createElement('button');b.className='btn';b.type='button';b.textContent=NATIVE?'Save':'Download';b.onclick=()=>save(r);box.append(th,info,b);
   if(NATIVE){const sb=document.createElement('button');sb.className='btn';sb.type='button';sb.textContent='Share';sb.onclick=()=>shareIt(r);box.append(sb)}$('#outs').prepend(box);
   while($('#outs').children.length>6)$('#outs').lastElementChild.remove()}
 /* ---------- rewarded ad before export (Android/iOS app only) ---------- */
