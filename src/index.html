@@ -265,6 +265,7 @@ label.f{display:block;font-weight:600;font-size:13px;margin:12px 0 6px;color:var
 </div>
 
 <style>
+.legal{margin:10px 0 0;font-size:13px;text-align:center}.legal a{color:var(--mut)}
 .toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);z-index:40;display:flex;align-items:center;gap:10px;padding:18px 26px;border-radius:18px;background:var(--field);color:var(--onField);font:700 20px Sora,system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.3);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
 .toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}.toast svg{width:26px;height:26px}
 .sheetWrap{position:fixed;inset:0;background:rgba(3,25,20,.45);display:grid;align-items:end;justify-items:center;z-index:10}
@@ -306,7 +307,7 @@ label.f{display:block;font-weight:600;font-size:13px;margin:12px 0 6px;color:var
   <div class="shTop"><h2 id="pjH">My projects</h2><button class="ib" id="closeProj" type="button" aria-label="Close"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <button class="render" id="newProj" type="button">+ New project</button>
   <div class="plist" id="projList"></div>
-  <p class="monNote" id="projNote">Your work saves by itself on this device as you edit.</p></div></div>
+  <p class="monNote" id="projNote">Your work saves by itself on this device as you edit.</p><p class="legal"><a href="https://alxmobileapps.github.io/privacy/reelsprout.html" target="_blank" rel="noopener">Privacy policy</a></p></div></div>
 <div class="sheetWrap" id="sheet" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="exH">
     <div class="shTop"><h2 id="exH">Export</h2><button class="ib" id="closeExport" type="button" aria-label="Close"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -317,6 +318,7 @@ label.f{display:block;font-weight:600;font-size:13px;margin:12px 0 6px;color:var
     <p class="adHint" id="adHint" hidden>A short ad plays before you save or share each video. Thanks for keeping ReelSprout free.</p>
     <div class="prog" id="prog" hidden><i></i></div>
     <p class="monNote" id="monNote"></p>
+    <p class="legal"><a href="https://alxmobileapps.github.io/privacy/reelsprout.html" target="_blank" rel="noopener">Privacy policy</a></p>
     <div class="outs" id="outs"></div>
   </div>
 </div>
