@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>ReelSprout</title>
 <link rel="icon" href="/*FAVICON*/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -143,6 +143,7 @@ label.f{display:block;font-weight:600;font-size:13px;margin:12px 0 6px;color:var
 .lay.fu{position:relative;grid-template-rows:1fr;padding:2px}.lay.fu i{border-radius:9px;background:light-dark(#9aa7a0,#5d6b63)}.lay.fu i.t{position:absolute;left:9px;right:9px;bottom:12px;height:8px;background:var(--field)}
 .pill[hidden]{display:none}
 .pills{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .pill{display:grid;gap:3px;padding:7px 10px 8px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:12px;color:var(--mut);font-weight:600}
 .pill select{border:0;background:none;color:var(--ink);font:600 15px Inter,system-ui,sans-serif;padding:0;min-height:26px;width:100%}
 .pill input[type=color]{width:100%;height:26px;border:0;padding:0;background:none}
@@ -189,6 +190,8 @@ label.f{display:block;font-weight:600;font-size:13px;margin:12px 0 6px;color:var
       <label class="f" for="cta">Call to action</label>
       <input class="in" id="cta" maxlength="40" list="ctas">
       <datalist id="ctas"><option value="Get it on Google Play"><option value="Download on the App Store"><option value="Play free now"><option value="Try it free today"></datalist>
+      <label class="f" for="endSub">Line under the button</label>
+      <input class="in" id="endSub" maxlength="50" placeholder="Leave empty for no line">
       <label class="f">Voiceover</label><div class="row" id="endVo"></div>
     </div>
     <div id="edLook"></div>
@@ -257,7 +260,7 @@ label.f{display:block;font-weight:600;font-size:13px;margin:12px 0 6px;color:var
 </main>
 <footer class="musicBar" aria-label="Music">
   <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><path d="M9 18V5l12-2v13"/></svg>
-  <select id="music" aria-label="Music"><option value="beat">Upbeat loop (royalty-free)</option><option value="upload">My own track…</option><option value="none">No music</option></select>
+  <select id="music" aria-label="Music"><option value="beat">Upbeat loop</option><option value="happy">Happy pluck</option><option value="chill">Chill lo-fi</option><option value="electro">Electro pop</option><option value="cinematic">Cinematic</option><option value="upload">My own track…</option><option value="none">No music</option></select>
   <input class="hidden" id="musicFile" type="file" accept="audio/*">
   <span class="note" id="musicNote" hidden></span>
 </footer>
@@ -364,6 +367,7 @@ let P=TPL.pop,TL={L:[],total:1};
 
 /* ---------- drawing helpers ---------- */
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const eInOut=x=>{x=clamp(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2};
 const eOut=x=>1-Math.pow(1-clamp(x),3);
 const eIO=x=>{x=clamp(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2};
 const eBack=x=>{x=clamp(x);const c=1.70158;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
@@ -458,6 +462,9 @@ const LAYOUTS=[['textTop','Text top, image below'],['textBottom','Image top, tex
 function layoutOf(sh){return sh&&sh.layout||LAYOUTS[0][0]}
 /* phone frame fitted in box (bx,by,bw,bh); returns the final screen rect */
 const ARRS=[['aligned','Aligned'],['fan','Fan'],['center','Center straight'],['stack','Stacked'],['stagger','Staggered'],['alternate','Alternate']];
+const IDLES=[['none','None'],['wiggle','Wiggle'],['jump','Jump'],['float','Float'],['pulse','Pulse'],['shuffle','Shuffle (swap places)']];
+const FRMS=[['on','Phone frame'],['off','No frame (as uploaded)']];
+let IDLE={k:'none',i:0},FRM=true;
 const PTRS=[['rise','Rise'],['pop','Pop'],['fade','Fade'],['slide','Slide in'],['drop','Drop'],['flip','Flip'],['stardust','Stardust trail'],['rainbow','Rainbow trail'],['confetti','Confetti'],['roll','Roll'],['all','All at once']];
 function itemsOf(sh){return sh?[sh,...(sh.more||[])]:[]}
 const hasClip=o=>itemsOf(o).some(m=>m.vid);
@@ -478,9 +485,15 @@ function frame(m,t,sc,mx,my,fw0,fh0,rot,anim,side,scrim){const ar=arOf(m);let fh
       const sd=side||1,path=tt=>{const q=eOut(clamp(tt/.9));return[mx+sd*W*.62*(1-q),my+H*.3*(1-q)-Math.sin(Math.PI*q)*H*.12]};
       trail(anim,anim==='stardust'?tt=>{const[x,y]=path(tt);return[x,y+fh*.42*(.55+.45*eOut(tt/.9))]}:path,t,fw,sd,mx);/* drawn first so it stays behind; stardust runs along the photo's bottom edge */const[px,py]=path(t);dx=px-mx;dy=py-my;sx=sy=.55+.45*eOut(t/.9);a=clamp(t*6);break}
     default:dy=90*(1-e);sx=sy=.93+.07*e;a=clamp(t*6)}
+  {/* idle motion: keeps going once the photo has landed */const ti=t-1,w=clamp(ti/.35),ph=IDLE.i*1.3;
+    if(ti>0&&w>0)switch(IDLE.k){case'wiggle':spin+=w*.06*Math.sin(ti*11+ph);break;
+      case'jump':{const c=(ti*.9+IDLE.i*.33)%1,hop=c<.42?Math.sin(c/.42*Math.PI):0,sq=c<.06?Math.sin(c/.06*Math.PI)*.06:c>.42&&c<.5?Math.sin((c-.42)/.08*Math.PI)*.07:0;dy-=w*hop*fh*.1;sx*=1+w*sq;sy*=1-w*sq;break}
+      case'float':dy+=w*Math.sin(ti*2.1+ph)*fh*.035;spin+=w*.02*Math.sin(ti*1.6+ph);break;
+      case'pulse':{const q=1+w*.05*Math.pow(Math.max(0,Math.sin(ti*4.2+ph)),2);sx*=q;sy*=q;break}}}
   cx.save();cx.globalAlpha*=a;cx.translate(mx+dx,my+dy);if(rot||spin)cx.rotate((rot||0)+spin);cx.scale(sx,sy);
-  cx.save();cx.shadowColor='rgba(0,0,0,.35)';cx.shadowBlur=60;cx.shadowOffsetY=26;rr(cx,-fw/2-pad,-fh/2-pad,fw+2*pad,fh+2*pad,R+pad);cx.fillStyle='#14121a';cx.fill();cx.restore();
-  rr(cx,-fw/2,-fh/2,fw,fh,R);cx.clip();cx.fillStyle='#000';cx.fillRect(-fw/2,-fh/2,fw,fh);cover(cx,m.img,-fw/2,-fh/2,fw,fh,m.vid?1:1+.05*clamp(t/sc.d));
+  if(FRM){cx.save();cx.shadowColor='rgba(0,0,0,.35)';cx.shadowBlur=60;cx.shadowOffsetY=26;rr(cx,-fw/2-pad,-fh/2-pad,fw+2*pad,fh+2*pad,R+pad);cx.fillStyle='#14121a';cx.fill();cx.restore();
+    rr(cx,-fw/2,-fh/2,fw,fh,R);cx.clip();cx.fillStyle='#000';cx.fillRect(-fw/2,-fh/2,fw,fh);cover(cx,m.img,-fw/2,-fh/2,fw,fh,m.vid?1:1+.05*clamp(t/sc.d))}
+  else{/* no frame: exactly as uploaded, square corners, see-through PNGs stay see-through */cx.beginPath();cx.rect(-fw/2,-fh/2,fw,fh);cx.clip();cx.drawImage(m.img,-fw/2,-fh/2,fw,fh)}
   if(scrim==='bottom'){const g=cx.createLinearGradient(0,fh*.05,0,fh/2);g.addColorStop(0,`rgba(${shadeRGB},0)`);g.addColorStop(1,`rgba(${shadeRGB},.72)`);cx.fillStyle=g;cx.fillRect(-fw/2,fh*.05,fw,fh*.45)}
   else if(scrim==='top'){const g=cx.createLinearGradient(0,-fh/2,0,-fh*.05);g.addColorStop(0,`rgba(${shadeRGB},.72)`);g.addColorStop(1,`rgba(${shadeRGB},0)`);cx.fillStyle=g;cx.fillRect(-fw/2,-fh/2,fw,fh*.45)}
   else if(scrim==='center'){const g=cx.createLinearGradient(0,-fh*.28,0,fh*.28);g.addColorStop(0,`rgba(${shadeRGB},0)`);g.addColorStop(.5,`rgba(${shadeRGB},.68)`);g.addColorStop(1,`rgba(${shadeRGB},0)`);cx.fillStyle=g;cx.fillRect(-fw/2,-fh*.28,fw,fh*.56)}
@@ -512,6 +525,7 @@ function trail(kind,path,t,fw,sd,seed){const T=.9,life=.8,dt=.02;if(t>T+life)ret
 /* largest frame of aspect ar that, rotated by rot (plus its bezel), fits in cw x ch */
 function fitRot(ar,cw,ch,rot){const c=Math.abs(Math.cos(rot)),sn=Math.abs(Math.sin(rot)),k=1.08;let fh=Math.min(ch/(k*(ar*sn+c)),cw/(k*(ar*c+sn)));return{w:fh*ar,h:fh}}
 function phone(sh,u,sc,bx,by,bw,bh,scrim,mode){const its=itemsOf(sh),n=its.length,pm=sh.ptr||'rise',stg=pm==='all'?0:pm==='confetti'?.5:.18,an=pm==='all'?'rise':pm;
+  FRM=sh.frm!=='off';const ik=sh.idle||'none';IDLE={k:ik==='shuffle'?'none':ik,i:0};
   if(n<2)return frame(sh,u,sc,bx+bw/2,by+bh/2,bw,bh,0,an,0,scrim);
   const arr=sh.arr||'aligned',cxm=bx+bw/2,cym=by+bh/2,sl=[];
   {/* side by side (row) or one above another (col). Spacing is measured on what you see: each photo's frame
@@ -529,7 +543,10 @@ function phone(sh,u,sc,bx,by,bw,bh,scrim,mode){const its=itemsOf(sh),n=its.lengt
       sl.push({k,x:col?cxm+off:c,y:col?c:cym+off,w:q.w,h:q.h,r:rots[k]})});
     if(arr==='center'&&n===3){const m=sl.splice(1,1)[0];sl.push(m)}}
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
-  for(const q of sl){const side=q.x<cxm-2?-1:q.x>cxm+2?1:(q.k%2?1:-1);const r=frame(its[q.k],u-q.k*stg,sc,q.x,q.y,q.w,q.h,q.r,an,side,null);x0=Math.min(x0,r.x);y0=Math.min(y0,r.y);x1=Math.max(x1,r.x+r.w);y1=Math.max(y1,r.y+r.h)}
+  /* Shuffle: once all photos have landed, they swap places every so often (each moves to the next spot) */
+  const s0=(n-1)*stg+1.1,shuf=ik==='shuffle'&&u>s0,P=shuf?(u-s0)/1.8:0,step=Math.floor(P),f=shuf?eInOut(clamp((P-step-.5)/.5)):0,slot=k=>sl.find(q=>q.k===k);
+  for(const q0 of sl){let q=q0;if(shuf){const a=slot((q0.k+step)%n),b=slot((q0.k+step+1)%n),L=(x,y)=>x+(y-x)*f;q={k:q0.k,x:L(a.x,b.x),y:L(a.y,b.y)-Math.sin(f*Math.PI)*b.h*.08*(q0.k%2?1:-1),w:L(a.w,b.w),h:L(a.h,b.h),r:L(a.r,b.r)}}
+    IDLE.i=q.k;const side=q0.x<cxm-2?-1:q0.x>cxm+2?1:(q0.k%2?1:-1);const r=frame(its[q.k],u-q.k*stg,sc,q.x,q.y,q.w,q.h,q.r,an,side,null);x0=Math.min(x0,r.x);y0=Math.min(y0,r.y);x1=Math.max(x1,r.x+r.w);y1=Math.max(y1,r.y+r.h)}
   return{x:x0,y:y0,w:x1-x0,h:y1-y0}}
 function shot(sc,u){const sh=S.shots[sc.i];if(!sh)return;shadeRGB=rgbOf(sh.shadeCol);const Lo=layoutOf(sh),cap=sh.cap||'',tu=u-.15,k=KU(),vy=H/1920,hx=W/1080;
   const topM=Math.max(100,230*vy),botM=Math.max(100,190*vy);
@@ -557,14 +574,15 @@ function shot(sc,u){const sh=S.shots[sc.i];if(!sh)return;shadeRGB=rgbOf(sh.shade
     if(lay){const al=S.tx.align;textDraw(lay,top?topM:H-botM-ch,tu,inkCol(),al==='left'?(W-cw)/2:al==='right'?W-(W-cw)/2:W/2,al)}}
   const n=S.shots.length,dc=inkCol(),base=cx.globalAlpha,dy=H-Math.max(55,118*vy),st=44*k;for(let q=0;q<n;q++){cx.fillStyle=S.tx.box?boxCol():dc;cx.globalAlpha=base*(q===sc.i?.95:.35);rr(cx,W/2-(n*st)/2+q*st+8*k,dy,(q===sc.i?40:20)*k,14*k,7*k);cx.fill()}cx.globalAlpha=base}
 
-function outro(sc,u){const k=KU(),cw=CW(),n=layout(S.name||'Your App',cw,104*k,64*k,2,'head'),sr=layout(`Search “${S.name||'Your App'}”`,cw,44*k,32*k,1,'body');
+const endSubOf=()=>S.endSub==null?`Search “${S.name||'Your App'}”`:S.endSub.trim();
+function outro(sc,u){const k=KU(),cw=CW(),n=layout(S.name||'Your App',cw,104*k,64*k,2,'head'),sr=layout(endSubOf()||' ',cw,44*k,32*k,1,'body'),noSub=!endSubOf();
   const z=(SZ[S.tx.size]||1);let p=56*z*k;setF(p,'head');while(cx.measureText(S.cta).width>cw-80*k&&p>34*k){p-=2;setF(p,'head')}const bh=p*2.5;
-  const is=Math.min(300*k,H*.2),tot=is+60*k+n.h+90*k+bh+60*k+sr.h,y0=(H-tot)/2;
+  const is=Math.min(300*k,H*.2),tot=is+60*k+n.h+90*k+bh+(noSub?0:60*k+sr.h),y0=(H-tot)/2;
   drawIcon(W/2,y0+is/2,is*eBack(u/.6));textDraw(n,y0+is+60*k,u-.2,inkCol());
   const cy=y0+is+60*k+n.h+90*k+bh/2,e2=eBack((u-.45)/.6);if(e2>.01){setF(p,'head');const tw=cx.measureText(S.cta).width,bw=tw+130*k,pu=1+.035*Math.sin(Math.max(0,u-.9)*6);
     cx.save();cx.translate(W/2,cy);cx.scale(e2*pu,e2*pu);cx.shadowColor='rgba(0,0,0,.25)';cx.shadowBlur=40*k;cx.shadowOffsetY=14*k;rr(cx,-bw/2,-bh/2,bw,bh,bh/2);cx.fillStyle=P.chip;cx.fill();cx.shadowColor='transparent';
     cx.fillStyle=P.chipInk;cx.textAlign='center';cx.textBaseline='middle';cx.fillText(S.cta,0,p*.06);cx.restore();noLS()}
-  const b=cx.globalAlpha;cx.globalAlpha=b*.9;textDraw(sr,cy+bh/2+60*k,u-.85,inkCol());cx.globalAlpha=b}
+  if(noSub)return;const b=cx.globalAlpha;cx.globalAlpha=b*.9;textDraw(sr,cy+bh/2+60*k,u-.85,inkCol());cx.globalAlpha=b}
 
 /* every scene owns its options; new ones start at the first item of each list */
 const DURS=[[2.5,'2.5 s'],[1.5,'1.5 s'],[2,'2 s'],[3,'3 s'],[3.5,'3.5 s'],[4,'4 s'],[5,'5 s'],[6,'6 s'],[8,'8 s'],[10,'10 s'],[15,'15 s'],[20,'20 s'],[25,'25 s'],[30,'30 s']];
@@ -695,7 +713,7 @@ function renderEditor(){const isShot=typeof SEL==='number',o=curOf(SEL),L=o.look
       if(a==='l'&&i>0){S.shots.splice(i-1,0,S.shots.splice(i,1)[0]);SEL=i-1}else if(a==='r'&&i<n-1){S.shots.splice(i+1,0,S.shots.splice(i,1)[0]);SEL=i+1}
       else if(a==='x'){S.shots.splice(i,1);SEL=S.shots.length?Math.min(i,S.shots.length-1):'intro'}else return;renderShots();refresh();showScene(idxOf(SEL))});
     const updL=()=>{ed.querySelectorAll('.lay').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.l===sh.layout)));const full=sh.layout==='full';q('[data-ov]').hidden=sh.layout!=='overlay'&&!full;q('[data-shc]').hidden=!sh.shade;q('[data-arr]').hidden=full;
-      {const pl=document.querySelector('#edLook select[data-o=ptr]');if(pl)pl.closest('label').hidden=full}
+      document.querySelectorAll('#edLook select[data-o=ptr],#edLook select[data-o=idle],#edLook select[data-o=frm]').forEach(pl=>pl.closest('label').hidden=full);
       ed.querySelectorAll('[data-seg=ovPos] button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===sh.ovPos)));ed.querySelectorAll('[data-seg=shade] button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===(sh.shade?'1':'0'))))};updL();
     const arrNote=()=>{const t=q('[data-arrnote]');if(t)t.textContent=(sh.layout==='imgLeft'||sh.layout==='imgRight'?'With text at the side, photos go one above another.':'Photos sit side by side.')+' Each can cover the next by up to the overlap above.'};
     ed.querySelectorAll('.lay').forEach(b=>b.onclick=()=>{sh.layout=b.dataset.l;updL();arrNote();go()});arrNote();
@@ -724,12 +742,12 @@ function renderEditor(){const isShot=typeof SEL==='number',o=curOf(SEL),L=o.look
   lk.innerHTML=`<label class="f">Look and motion</label><div class="pills">
     ${first?'':`<label class="pill">Transition in<select data-o="tr">${opts(TRANS)}</select></label><label class="pill">Transition speed<select data-o="spd">${opts(SPEEDS)}</select></label>`}
     ${showDur?`<label class="pill">Duration<select data-o="dur">${opts(DURS)}</select></label>`:''}
-    ${isShot?`<label class="pill"${S.shots[SEL]&&S.shots[SEL].layout==='full'?' hidden':''}>Photo motion<select data-o="ptr">${opts(PTRS)}</select></label>`:''}
+    ${isShot?`<label class="pill"${S.shots[SEL]&&S.shots[SEL].layout==='full'?' hidden':''}>Photo motion<select data-o="ptr">${opts(PTRS)}</select></label><label class="pill"${S.shots[SEL]&&S.shots[SEL].layout==='full'?' hidden':''}>Idle motion<select data-o="idle">${opts(IDLES)}</select></label><label class="pill"${S.shots[SEL]&&S.shots[SEL].layout==='full'?' hidden':''}>Frame<select data-o="frm">${opts(FRMS)}</select></label>`:''}
     <label class="pill">Font<select data-t="font">${opts(Object.entries(FONTS).map(([k,f])=>[k,f.n]))}</select></label>
     <label class="pill">Text animation<select data-t="anim">${opts(ANIMS)}</select></label><label class="pill">Text animation speed<select data-t="aspd">${opts(ASPDS)}</select></label>
     <label class="pill">Text size<select data-t="size">${opts([['s','S'],['m','M'],['l','L'],['xl','XL']])}</select></label></div>`;
-  lk.querySelectorAll('select[data-o]').forEach(el=>{const k=el.dataset.o;if(k==='dur'&&!DURS.some(d=>d[0]===o.dur))el.insertAdjacentHTML('afterbegin',`<option value="${o.dur}">${o.dur} s</option>`);el.value=String(o[k]);
-    el.onchange=()=>{o[k]=k==='dur'?+el.value:el.value;refresh();k==='dur'?go():k==='ptr'?previewCut(me(),-.05):previewCut(me(),Math.max(.7,tdOf(TL.L,me())))}});
+  lk.querySelectorAll('select[data-o]').forEach(el=>{const k=el.dataset.o;if(k==='dur'&&!DURS.some(d=>d[0]===o.dur))el.insertAdjacentHTML('afterbegin',`<option value="${o.dur}">${o.dur} s</option>`);el.value=String(o[k]==null?(k==='idle'?'none':k==='frm'?'on':''):o[k]);
+    el.onchange=()=>{o[k]=k==='dur'?+el.value:el.value;refresh();k==='dur'?go():k==='ptr'?previewCut(me(),-.05):k==='idle'?previewCut(me(),.3):previewCut(me(),Math.max(.7,tdOf(TL.L,me())))}});
   lk.querySelectorAll('select[data-t]').forEach(el=>{const k=el.dataset.t;el.value=L.tx[k]||el.options[0].value;el.onchange=async()=>{L.tx[k]=el.value;if(k==='font')await ensureFont();k==='anim'||k==='aspd'?previewCut(me(),.2):go()}});
   /* copy the whole look and motion from any other scene */
   const cp=$('#copyBox');cp.className='copy';
@@ -745,8 +763,8 @@ function renderEditor(){const isShot=typeof SEL==='number',o=curOf(SEL),L=o.look
       if(await ask(o.custom?'Replace your changes?':'Copy the look and motion?',o.custom?`${name} has its own look. Copy ${from}’s look and motion over it?`:`${name} will get ${from}’s look and motion.`,[['yes','Copy',1],['no','Cancel']])!=='yes')return;
       copyLook(src,o,SEL);o.custom=true;renderShots();refresh();ensureFont().then(go)}}}
 /* look and motion = theme, text style, background, transition, speed, duration, layout */
-function copyLook(src,o,sel){o.look=cloneLook(src.look);if(src.tr&&sel!=='intro')o.tr=src.tr;if(src.spd&&sel!=='intro')o.spd=src.spd;if(src.dur&&!(typeof sel==='number'&&hasClip(o)))o.dur=src.dur;if(typeof sel==='number'&&src.layout){o.layout=src.layout;o.ovPos=src.ovPos;o.shade=!!src.shade;o.shadeCol=src.shadeCol;o.arr=src.arr||o.arr;o.ptr=src.ptr||o.ptr;o.ovl=src.ovl}}
-function sigOf(o){return JSON.stringify([o.look.tpl,o.look.tx,Object.assign({},o.look.bg,{img:!!o.look.bg.img&&o.look.bg.imgName,vid:!!o.look.bg.vid&&o.look.bg.vidName}),o.tr,o.spd,o.more&&hasClip(o)?0:o.dur,o.layout,o.ovPos,!!o.shade,o.shadeCol||'',o.arr,o.ptr,o.ovl])}
+function copyLook(src,o,sel){o.look=cloneLook(src.look);if(src.tr&&sel!=='intro')o.tr=src.tr;if(src.spd&&sel!=='intro')o.spd=src.spd;if(src.dur&&!(typeof sel==='number'&&hasClip(o)))o.dur=src.dur;if(typeof sel==='number'&&src.layout){o.layout=src.layout;o.ovPos=src.ovPos;o.shade=!!src.shade;o.shadeCol=src.shadeCol;o.arr=src.arr||o.arr;o.ptr=src.ptr||o.ptr;o.ovl=src.ovl;o.idle=src.idle||'none';o.frm=src.frm||'on'}}
+function sigOf(o){return JSON.stringify([o.look.tpl,o.look.tx,Object.assign({},o.look.bg,{img:!!o.look.bg.img&&o.look.bg.imgName,vid:!!o.look.bg.vid&&o.look.bg.vidName}),o.tr,o.spd,o.more&&hasClip(o)?0:o.dur,o.layout,o.ovPos,!!o.shade,o.shadeCol||'',o.arr,o.ptr,o.ovl,o.idle||'none',o.frm||'on'])}
 /* after any edit: scene 1 pushes its look forward; any other screenshot scene edited by hand is marked as its own */
 let propT=0;function afterEdit(){clearTimeout(propT);propT=setTimeout(()=>{if(SEL===0)propagate(false);else if(typeof SEL==='number'){const sh=S.shots[SEL];if(sh&&sh._sig!==undefined&&sigOf(sh)!==sh._sig)sh.custom=true}},250)}
 async function propagate(force){const a=S.shots[0];if(!a||!S.applyNext)return;const sig=sigOf(a);if(!force&&sig===a._sig)return;a._sig=sig;
@@ -775,7 +793,13 @@ function pin(){if(scrollX||scrollY)scrollTo(0,0);const se=document.scrollingElem
 addEventListener('scroll',pin,{passive:true});document.addEventListener('scroll',e=>{const t=e.target;if(t===document||t===document.body||t===document.documentElement||(t.classList&&t.classList.contains('app')))pin()},true);
 addEventListener('resize',()=>{setTimeout(pin,80);setTimeout(pin,400)});document.addEventListener('focusout',()=>setTimeout(pin,150));
 /* coming back from the file picker or another app: re-pin and repaint (Android WebView can come back blank) */
-function wake(){pin();const a=$('.app');if(!a)return;a.style.transform='translateZ(0)';requestAnimationFrame(()=>{a.style.transform='';pin();if(!playing)draw(+scrub.value)})}
+function unzoom(){/* the app never zooms; if iOS zoomed in anyway, snap back to normal size */const v=document.querySelector('meta[name=viewport]');if(!v)return;const c='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';if(window.visualViewport&&visualViewport.scale>1.01){v.setAttribute('content',c.replace('initial-scale=1, ',''));requestAnimationFrame(()=>v.setAttribute('content',c))}}
+['gesturestart','gesturechange'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});
+let lastTap=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastTap<300&&!e.target.closest('input,textarea,select'))e.preventDefault();lastTap=n},{passive:false});
+if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(visualViewport.scale>1.01)setTimeout(unzoom,350)});
+document.addEventListener('focusout',()=>setTimeout(unzoom,300));
+function wake(){unzoom();pin();const a=$('.app');if(!a)return;a.style.transform='translateZ(0)';requestAnimationFrame(()=>{a.style.transform='';pin();if(!playing)draw(+scrub.value)})}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){wake();setTimeout(wake,300)}});addEventListener('focus',()=>setTimeout(wake,50));
 document.addEventListener('change',e=>{if(e.target&&e.target.type==='file'){wake();setTimeout(wake,300)}},true);
 try{const A=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;if(A)A.addListener('resume',()=>{wake();setTimeout(wake,300)})}catch{}
@@ -810,9 +834,10 @@ const stripEl=$('#strip');['dragenter','dragover'].forEach(ev=>stripEl.addEventL
 ['dragleave','drop'].forEach(ev=>stripEl.addEventListener(ev,e=>{e.preventDefault();const a=$('#addTile');a&&a.classList.remove('over')}));
 stripEl.addEventListener('drop',e=>addShots([...e.dataTransfer.files]));
 $('#iconFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{dropSample();S.icon=reg(await createImageBitmap(f),f,'img');S.iconUser=true;$('#iconPrev').src=URL.createObjectURL(f);refresh()}catch{}};
-$('#name').oninput=e=>{S.name=e.target.value;dropSample();refresh()};
+$('#name').oninput=e=>{S.name=e.target.value;if(S.endSub==null)$('#endSub').value=endSubOf();dropSample();refresh()};
 $('#tag').oninput=e=>{S.tagline=e.target.value;dropSample();refresh()};
 $('#cta').oninput=e=>{S.cta=e.target.value||' ';refresh()};
+$('#endSub').oninput=e=>{S.endSub=e.target.value;refresh()};
 /* theme / background / text / transition controls */
 function segInit(id,get,set){const el=$(id);const upd=()=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===get())));
   el.querySelectorAll('button').forEach(b=>b.onclick=()=>{set(b.dataset.v);upd();refresh()});upd();return upd}
@@ -875,11 +900,33 @@ async function makeBeat(dur){const sr=48000,oc=new OfflineAudioContext(2,Math.ce
     const c=ch[Math.floor(i/4)%4],ar=oc.createOscillator(),ag=oc.createGain();ar.type='square';ar.frequency.value=c[i%3]*2;ag.gain.setValueAtTime(.045,t);ag.gain.exponentialRampToValueAtTime(.001,t+b*.9);ar.connect(ag).connect(m);ar.start(t);ar.stop(t+b);
     if(i%4===0)c.forEach(f=>{const p=oc.createOscillator(),pg=oc.createGain();p.type='triangle';p.frequency.value=f;pg.gain.setValueAtTime(0,t);pg.gain.linearRampToValueAtTime(.07,t+.1);pg.gain.linearRampToValueAtTime(0,t+4*b);p.connect(pg).connect(m);p.start(t);p.stop(t+4*b+.05)})}
   return oc.startRendering()}
+/* more built-in music, all made on the device (royalty-free) */
+const LOOPS={happy:1,chill:1,electro:1,cinematic:1};
+async function makeLoop(st,dur){const sr=48000,oc=new OfflineAudioContext(2,Math.ceil(dur*sr),sr),bpm={happy:120,chill:80,electro:124,cinematic:70}[st],b=60/bpm;
+  const m=oc.createGain();m.gain.setValueAtTime(0,0);m.gain.linearRampToValueAtTime(.55,.15);m.gain.setValueAtTime(.55,Math.max(.2,dur-1.5));m.gain.linearRampToValueAtTime(0,dur);m.connect(oc.destination);
+  const noise=(len,dec)=>{const nb=oc.createBuffer(1,Math.ceil(sr*len),sr),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,dec);return nb};
+  const nShort=noise(.05,1),nSnare=noise(.22,2.5),nLong=noise(.6,1.5);
+  const tone=(type,f,t,len,vol,dest,att=.005,filt)=>{const o=oc.createOscillator(),g=oc.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.exponentialRampToValueAtTime(.0005,t+len);let n=o;if(filt){const l=oc.createBiquadFilter();l.type='lowpass';l.frequency.value=filt;o.connect(l);n=l}n.connect(g).connect(dest||m);o.start(t);o.stop(t+len+.05)};
+  const kick=(t,v=.9)=>{const o=oc.createOscillator(),g=oc.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(42,t+.13);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.32);o.connect(g).connect(m);o.start(t);o.stop(t+.35)};
+  const hit=(buf,t,v,type,f)=>{const s=oc.createBufferSource(),g=oc.createGain(),fl=oc.createBiquadFilter();fl.type=type;fl.frequency.value=f;s.buffer=buf;g.gain.value=v;s.connect(fl).connect(g).connect(m);s.start(t)};
+  const N=f=>440*Math.pow(2,(f-69)/12);
+  const prog={happy:[[60,64,67],[67,71,74],[69,72,76],[65,69,72]],chill:[[62,65,69,72],[67,71,74,77],[60,64,67,71],[57,60,64,67]],electro:[[57,60,64],[65,69,72],[60,64,67],[67,71,74]],cinematic:[[50,57,62],[46,53,58],[43,50,55],[45,52,57]]}[st];
+  for(let i=0;i*b<dur;i++){const t=i*b,bar=Math.floor(i/4),c=prog[bar%4],beat=i%4;
+    if(st==='happy'){if(beat===0||beat===2)kick(t,.7);if(beat%2)hit(nSnare,t,.25,'bandpass',1800);
+      [0,.5].forEach(o=>{const n=c[(i*2+(o?1:0))%3]+12;tone('triangle',N(n),t+o*b,.35,.16)});if(beat===0)tone('sine',N(c[0]-24),t,b*3.5,.22,null,.01)}
+    else if(st==='chill'){if(beat===0||(beat===2&&bar%2))kick(t,.55);if(beat%2)hit(nSnare,t+.02,.12,'lowpass',2500);hit(nShort,t+b/2,.06,'highpass',6000);
+      if(beat===0)c.forEach((n,q)=>tone('sine',N(n),t+q*.03,b*3.8,.06,null,.06,1800));if(beat===0)tone('sine',N(c[0]-24),t,b*1.8,.2,null,.02);if(beat===2)tone('sine',N(c[2]-24),t,b*1.8,.16,null,.02)}
+    else if(st==='electro'){kick(t,.85);if(beat%2)hit(nSnare,t,.22,'highpass',1200);hit(nShort,t+b/2,.12,'highpass',8000);
+      [0,.5].forEach(o=>tone('sawtooth',N(c[0]-24),t+o*b,b*.42,.1,null,.005,900));if(i%2===0)c.forEach(n=>tone('square',N(n+12),t+b*.5,b*.3,.025,null,.005,3000))}
+    else{if(beat===0)c.forEach(n=>{tone('sawtooth',N(n),t,b*4.2,.035,null,1.2,1200);tone('sine',N(n-12),t,b*4.2,.05,null,1)});
+      if(beat===0||beat===2&&bar%2){kick(t,.6);hit(nLong,t,.12,'lowpass',400)}if(bar%4===3&&beat===3)hit(nLong,t,.2,'bandpass',900);
+      if(beat%2===1)tone('triangle',N(c[2]+12),t,b*1.5,.05,null,.01)}}
+  return oc.startRendering()}
 async function fitTrack(buf,dur){const sr=48000,oc=new OfflineAudioContext(2,Math.ceil(dur*sr),sr),s=oc.createBufferSource(),g=oc.createGain();s.buffer=buf;s.loop=true;
   g.gain.setValueAtTime(0,0);g.gain.linearRampToValueAtTime(1,.3);g.gain.setValueAtTime(1,Math.max(.3,dur-1.3));g.gain.linearRampToValueAtTime(0,dur);s.connect(g).connect(oc.destination);s.start(0);return oc.startRendering()}
 let musicCache=null,musicKey='';
 async function getMusic(total){const key=S.music+'|'+total.toFixed(2)+'|'+(S.uploadBuf?S.uploadBuf.length:0);if(key===musicKey)return musicCache;
-  let b=null;try{if(S.music==='beat')b=await makeBeat(total);else if(S.music==='upload'&&S.uploadBuf)b=await fitTrack(S.uploadBuf,total)}catch{b=null}
+  let b=null;try{if(S.music==='beat')b=await makeBeat(total);else if(LOOPS[S.music])b=await makeLoop(S.music,total);else if(S.music==='upload'&&S.uploadBuf)b=await fitTrack(S.uploadBuf,total)}catch{b=null}
   musicCache=b;musicKey=key;return b}
 /* music + per-scene voiceovers; music ducks to 25% while a voice plays */
 async function getAudio(total){const voOf=sc=>sc.k==='shot'?S.shots[sc.i]&&S.shots[sc.i].vo:sc.k==='outro'?S.end.vo:sc.k==='intro'?S.intro.vo:null,vos=TL.L.filter(voOf).map(sc=>({t:sc.t0+.2,b:voOf(sc)}));
@@ -1028,7 +1075,7 @@ async function shareIt(r){const mn=$('#monNote');if(!(await unlock(r)))return;
 try{window.claude&&window.claude.use&&window.claude.use('downloads').then(d=>{dl=d}).catch(()=>{})}catch{}
 
 /* ---------- start ---------- */
-$('#name').value=S.name;$('#tag').value=S.tagline;$('#cta').value=S.cta;
+$('#name').value=S.name;$('#tag').value=S.tagline;$('#cta').value=S.cta;$('#endSub').value=endSubOf();
 applyQ(PQ);document.querySelector('.tpl[data-t=pop]').setAttribute('aria-pressed','true');document.querySelectorAll('.tpl:not([data-t=pop])').forEach(b=>b.setAttribute('aria-pressed','false'));
 refresh();updFmtUI();
 
@@ -1051,7 +1098,7 @@ const Store=(()=>{const FS=NATIVE&&window.Capacitor.Plugins.Filesystem;
   return{getJSON:k=>run('kv','readonly',o=>o.get(k)).then(v=>v||null,()=>null),putJSON:(k,v)=>run('kv','readwrite',o=>o.put(v,k)),delJSON:k=>run('kv','readwrite',o=>o.delete(k)),
     hasBlob:id=>run('media','readonly',o=>o.count(id)).then(n=>n>0),putBlob:(id,b)=>run('media','readwrite',o=>o.put(b,id)),
     getBlob:id=>run('media','readonly',o=>o.get(id)).then(b=>{if(!b)throw new Error('missing');return b}),listBlobs:()=>run('media','readonly',o=>o.getAllKeys()).then(k=>k||[],()=>[]),delBlob:id=>run('media','readwrite',o=>o.delete(id))}})();
-const KEEP=['name','tagline','cta','icon','iconUser','sample','sampleShots','shots','intro','end','music','musicName','uploadBuf','fmt','q','applyNext','features','tpl'];
+const KEEP=['name','tagline','cta','endSub','icon','iconUser','sample','sampleShots','shots','intro','end','music','musicName','uploadBuf','fmt','q','applyNext','features','tpl'];
 let INDEX={cur:null,list:[]},PROJ=null,lastJSON='',saving=false,saveFail=false;const SAVED=new Set();
 const newId=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 /* turn the project into plain data; pictures, clips and sounds become references to stored files */
@@ -1077,7 +1124,7 @@ async function restore(d){const cache=new Map();
   for(const k of KEEP)if(k in x)S[k]=x[k];S.tx=S.intro.look.tx;S.bg=S.intro.look.bg;
   for(const L of[S.intro.look,S.end.look,...S.shots.map(sh=>sh.look).filter(Boolean)]){if(L.bg.type==='video'&&!L.bg.vid)L.bg.type='theme';if(L.bg.type==='image'&&!L.bg.img)L.bg.type='theme'}
   if(S.music==='upload'&&!S.uploadBuf)S.music='beat';
-  $('#name').value=S.name||'';$('#tag').value=S.tagline||'';$('#cta').value=(S.cta||'').trim();$('#sampleNote').hidden=!S.sample;
+  $('#name').value=S.name||'';$('#tag').value=S.tagline||'';$('#cta').value=(S.cta||'').trim();$('#endSub').value=endSubOf();$('#sampleNote').hidden=!S.sample;
   const ic=S.icon&&MEDIA.get(S.icon);if(ic)$('#iconPrev').src=URL.createObjectURL(ic.blob);else $('#iconPrev').removeAttribute('src');
   $('#music').value=S.music;if(S.music==='upload'&&S.uploadBuf){mNote.hidden=false;mNote.className='note ok';mNote.textContent=(S.musicName||'Your track')+' — loops or trims to fit, with a fade-out. Use music you have the rights to.'}else mNote.hidden=true;
   audioKey='';musicKey='';SEL='intro';updFmtUI();await ensureFont().catch(()=>{})}
@@ -1127,7 +1174,7 @@ function renderProjects(){const box=$('#projList');box.textContent='';
 $('#openProj').onclick=async()=>{await autosave();renderProjects();$('#projWrap').hidden=false};
 $('#closeProj').onclick=()=>{$('#projWrap').hidden=true};$('#projWrap').addEventListener('click',e=>{if(e.target.id==='projWrap')$('#projWrap').hidden=true});
 $('#newProj').onclick=()=>switchTo(newId());
-window.RS={S,get PROJ(){return PROJ},get INDEX(){return INDEX}};/* for automated checks */
+window.RS={S,draw:t=>draw(t),refresh:()=>refresh(),get TL(){return TL},getMusic:t=>getMusic(t),get PROJ(){return PROJ},get INDEX(){return INDEX}};/* for automated checks */
 document.fonts.load('800 80px Poppins').catch(()=>{}).then(()=>boot()).then(()=>{renderShots();refresh();showScene(0)});
 }
 </script>
