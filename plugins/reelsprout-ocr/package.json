@@ -1,0 +1,10 @@
+{
+  "name": "reelsprout-ocr",
+  "version": "1.0.0",
+  "description": "Reads text in a picture on the device (Apple Vision on iOS, ML Kit on Android) for ReelSprout's Auto draft",
+  "license": "MIT",
+  "author": "ALX Mobile Apps",
+  "main": "index.js",
+  "files": ["android/src/main/", "android/build.gradle", "ios/Sources", "ReelsproutOcr.podspec", "index.js"],
+  "capacitor": { "ios": { "src": "ios" }, "android": { "src": "android" } }
+}

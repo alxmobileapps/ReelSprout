@@ -16,7 +16,8 @@
     "@capacitor/filesystem": "^7.0.0",
     "@capacitor/ios": "^7.6.11",
     "@capacitor/share": "^7.0.0",
-    "@capawesome/capacitor-app-update": "^7.2.0"
+    "@capawesome/capacitor-app-update": "^7.2.0",
+    "reelsprout-ocr": "file:plugins/reelsprout-ocr"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.0.0"

@@ -270,6 +270,7 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adju
 <style>
 .legal{margin:10px 0 0;font-size:13px;text-align:center}.legal a{color:var(--mut)}
 .toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);z-index:40;display:flex;align-items:center;gap:10px;padding:18px 26px;border-radius:18px;background:var(--field);color:var(--onField);font:700 20px Sora,system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.3);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
+.draftBar{white-space:nowrap;position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:35;display:flex;align-items:center;gap:12px;max-width:calc(100% - 24px);padding:10px 10px 10px 16px;border-radius:14px;background:var(--ink);color:var(--bg);font:600 14px Inter,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.3)}.draftBar button{border:0;border-radius:10px;min-height:38px;padding:0 14px;background:var(--bg);color:var(--ink);font:700 14px Inter,system-ui,sans-serif}
 .toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}.toast svg{width:26px;height:26px}
 .sheetWrap{position:fixed;inset:0;background:rgba(3,25,20,.45);display:grid;align-items:end;justify-items:center;z-index:10}
 #askWrap{z-index:30}#popWrap{z-index:31}#updWrap{z-index:40}#updWrap .sheet{text-align:center}/* confirmations always sit on top of other sheets */
@@ -305,6 +306,7 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adju
   .app.big #stage{grid-row:auto;height:auto;width:min(100%,calc(min(64dvh,760px) * var(--ar,.5625)));justify-self:center;cursor:zoom-out}.app.big .strip,.app.big .panel{display:none}
 }</style>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="draftBar" id="draftBar" role="status" aria-live="polite" hidden><span id="draftMsg"></span><button type="button" id="draftUndo">Undo</button></div>
 <div class="sheetWrap" id="updWrap" hidden><div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="updT"><h2 id="updT" style="font-size:20px">Update required</h2><p class="monNote" id="updM">A new version of ReelSprout is out. Update to keep using the app. Your projects stay on this device.</p><button type="button" class="exportBtn" id="updGo" style="width:100%;justify-content:center;min-height:48px">Update now</button></div></div>
 <div class="sheetWrap" id="popWrap" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="popT"><h2 id="popT" style="font-size:19px">Choose the part that pops out</h2><p class="monNote" style="margin:4px 0 10px">Drag the box to move it. Drag its corner to resize. Or draw a new box. Dashed boxes are this photo’s other parts.</p>
 <div id="popStage" style="position:relative;margin:0 auto;touch-action:none;user-select:none"><canvas id="popCv" style="display:block;width:100%;height:100%;border-radius:10px"></canvas><div id="popBox" style="position:absolute;border:3px solid #fff;border-radius:10px;box-shadow:0 0 0 9999px rgba(0,0,0,.45),0 0 0 1px rgba(0,0,0,.4) inset;cursor:move"><i id="popH" style="position:absolute;right:-14px;bottom:-14px;width:28px;height:28px;border-radius:50%;background:#fff;border:3px solid var(--field)"></i></div></div>
@@ -314,7 +316,7 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adju
   <div class="shTop"><h2 id="pjH">My projects</h2><button class="ib" id="closeProj" type="button" aria-label="Close"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <button class="render" id="newProj" type="button">+ New project</button>
   <div class="plist" id="projList"></div>
-  <p class="monNote" id="projNote">Your work saves by itself on this device as you edit.</p><p class="legal"><a href="https://alxmobileapps.github.io/privacy/reelsprout.html" target="_blank" rel="noopener">Privacy policy</a></p></div></div>
+  <label class="chk sm" style="margin:6px 0 0"><input type="checkbox" id="autoDraftOn"> Auto draft new photos and clips</label><p class="fname" style="margin:2px 0 8px">Reads the text in your screenshots on this device to write captions, and picks colors, layouts and motions for you.</p><p class="monNote" id="projNote">Your work saves by itself on this device as you edit.</p><p class="legal"><a href="https://alxmobileapps.github.io/privacy/reelsprout.html" target="_blank" rel="noopener">Privacy policy</a></p></div></div>
 <div class="sheetWrap" id="sheet" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="exH">
     <div class="shTop"><h2 id="exH">Export</h2><button class="ib" id="closeExport" type="button" aria-label="Close"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -870,7 +872,8 @@ async function addShots(files){files=files.filter(f=>/^(image|video)\//.test(f.t
     for(const f of files.slice(i,i+per)){try{if(!sh)sh=await item(f,nextCap(S.shots.length));else{const m=await item(f,'');delete m.cap;(sh.more=sh.more||[]).push(m)}}catch(e){console.warn(e)}}
     if(sh)S.shots.push(sh)}
   S.shots.forEach(sceneInit);if(S.applyNext&&S.shots[0])for(let k=Math.max(1,addFrom);k<S.shots.length;k++){copyLook(S.shots[0],S.shots[k],k);S.shots[k]._sig=sigOf(S.shots[k])}
-  const first=S.shots.length?Math.min(S.shots.length-1,addFrom):0;SEL=S.shots.length?first:'intro';renderShots();refresh();showScene(idxOf(SEL))}
+  const first=S.shots.length?Math.min(S.shots.length-1,addFrom):0;SEL=S.shots.length?first:'intro';renderShots();refresh();showScene(idxOf(SEL));
+  if(autoDraftOn()&&S.shots.length>addFrom)autoDraft(addFrom).catch(e=>console.warn('auto draft',e))}
 $('#shotFile').onchange=e=>{addShots([...e.target.files]);e.target.value=''};
 const stripEl=$('#strip');['dragenter','dragover'].forEach(ev=>stripEl.addEventListener(ev,e=>{e.preventDefault();const a=$('#addTile');a&&a.classList.add('over')}));
 ['dragleave','drop'].forEach(ev=>stripEl.addEventListener(ev,e=>{e.preventDefault();const a=$('#addTile');a&&a.classList.remove('over')}));
@@ -1239,7 +1242,60 @@ function pickPart(img,cur,others=[],canDel=false){return new Promise(res=>{const
   st.onpointerup=st.onpointercancel=()=>{drag=null};
   const done=v=>{wr.hidden=true;st.onpointerdown=st.onpointermove=st.onpointerup=null;res(v)};
   $('#popOk').onclick=()=>done({x:+r.x.toFixed(4),y:+r.y.toFixed(4),w:+r.w.toFixed(4),h:+r.h.toFixed(4)});$('#popNo').onclick=()=>done(null);$('#popDel').onclick=()=>done('remove');wr.hidden=false})}
-window.RS={S,pickPart:(i,c)=>pickPart(i,c),draw:t=>draw(t),refresh:()=>refresh(),get TL(){return TL},getMusic:t=>getMusic(t),get PROJ(){return PROJ},get INDEX(){return INDEX}};/* for automated checks */
+/* ---------- Auto draft: on-device, nothing is sent anywhere ----------
+   reads the text in each new screenshot (Apple Vision / ML Kit), writes a caption from its headline,
+   finds short eye-catching bits (scores, levels, buttons) to pop out, picks colors from the app and varies layouts and motions */
+const autoDraftOn=()=>{try{return localStorage.getItem('rs.autoDraft')!=='0'}catch{return true}};
+{const c=$('#autoDraftOn');c.checked=autoDraftOn();c.onchange=()=>{try{localStorage.setItem('rs.autoDraft',c.checked?'1':'0')}catch{}}}
+function picOf(m){const src=m.img,iw=src.videoWidth||src.width,ih=src.videoHeight||src.height,k=Math.min(1,1280/Math.max(iw,ih)),c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round(iw*k));c.height=Math.max(1,Math.round(ih*k));c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c}
+let readHook=null;/* for automated checks */
+async function readText(m){if(readHook)return readHook(m);const O=NATIVE&&window.Capacitor.Plugins.ReelOcr;let c=picOf(m);
+  try{if(O){const r=await O.detect({base64:c.toDataURL('image/jpeg',.88).split(',')[1]});return(r&&r.lines||[]).map(l=>({text:String(l.text||'').trim(),x:+l.x,y:+l.y,w:+l.w,h:+l.h,conf:l.conf==null?1:+l.conf}))}
+    if('TextDetector'in window){const d=await new TextDetector().detect(c);return d.map(t=>{const b=t.boundingBox;return{text:t.rawValue.trim(),x:b.x/c.width,y:b.y/c.height,w:b.width/c.width,h:b.height/c.height,conf:1}})}}catch(e){console.warn('read text',e)}
+  return null}
+const UI_WORDS=/^(ok|cancel|back|next|skip|done|close|menu|home|settings?|search|share|more|play|pause|login|log in|sign in|sign up|continue|yes|no|save|edit|delete|profile|help|about|store|shop)$/i;
+function capScore(l){const t=l.text,wd=t.split(/\s+/).filter(Boolean),let_=(t.match(/\p{L}/gu)||[]).length;
+  if(l.y<.06||t.length<8||t.length>44||wd.length<2||wd.length>8||let_/t.length<.6||/\d{1,2}:\d{2}|%|https?:|www\.|@/i.test(t)||UI_WORDS.test(t))return-1;
+  return l.h*10+(wd.length>=3&&wd.length<=6?.15:0)+(l.y<.4?.08:0)+(l.conf||0)*.05}
+function tidyCap(t){t=t.replace(/\s+/g,' ').replace(/[.,;:·•\-–—]+$/,'').trim();if(t===t.toUpperCase()&&/[A-Z]{3}/.test(t))t=t.charAt(0)+t.slice(1).toLowerCase();return t.charAt(0).toUpperCase()+t.slice(1)}
+function popBoxes(lines){/* short prominent bits: numbers, scores, levels, short labels */
+  const c=lines.filter(l=>l.y>.05&&l.text.length>=2&&l.text.length<=22&&l.w<.75&&l.h>.012&&(/\d/.test(l.text)||l.text.split(/\s+/).length<=3)&&!UI_WORDS.test(l.text)&&!/\d{1,2}:\d{2}/.test(l.text))
+    .map(l=>({l,s:l.h*8+(/\d/.test(l.text)?.12:0)+(/score|level|win|best|bonus|coins?|points?|stars?|complete|combo|x\d/i.test(l.text)?.2:0)})).sort((a,b)=>b.s-a.s);
+  const out=[];for(const{l}of c){const pd=.018,b={x:clamp(l.x-pd),y:clamp(l.y-pd),w:0,h:0};b.w=Math.min(1-b.x,l.w+2*pd);b.h=Math.min(1-b.y,l.h+2*pd);
+    if(out.some(o=>!(b.x>o.x+o.w||o.x>b.x+b.w||b.y>o.y+o.h||o.y>b.y+b.h)))continue;out.push({x:+b.x.toFixed(4),y:+b.y.toFixed(4),w:+b.w.toFixed(4),h:+b.h.toFixed(4)});if(out.length>=2)break}return out}
+function appColors(ms){/* the strongest vivid hue across the photos, made deep enough for white text */const c=document.createElement('canvas');c.width=c.height=40;const g=c.getContext('2d',{willReadFrequently:true}),bins=new Array(36).fill(0),sat=new Array(36).fill(0);
+  for(const m of ms){g.clearRect(0,0,40,40);g.drawImage(m.img,0,0,40,40);const d=g.getImageData(0,0,40,40).data;
+    for(let i=0;i<d.length;i+=4){const r=d[i]/255,gg=d[i+1]/255,b=d[i+2]/255,mx=Math.max(r,gg,b),mn=Math.min(r,gg,b),ch=mx-mn;if(ch<.25||mx<.2)continue;
+      let h=mx===r?((gg-b)/ch)%6:mx===gg?(b-r)/ch+2:(r-gg)/ch+4;h=(h*60+360)%360;const k=Math.floor(h/10);bins[k]+=ch;sat[k]+=ch/mx}}
+  let best=-1,bk=0;bins.forEach((v,k)=>{const s=v+.6*(bins[(k+35)%36]+bins[(k+1)%36]);if(s>best){best=s;bk=k}});if(best<5)return null;
+  const hsl=(h,s,l)=>{const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))))};return'#'+[f(0),f(8),f(4)].map(v=>v.toString(16).padStart(2,'0')).join('')};
+  const h=bk*10+5;return{c1:hsl(h,.78,.5),c2:hsl((h+335)%360,.75,.3)}}
+const VARIETY=[{layout:'textTop',ptr:'rise',idle:'float'},{layout:'textBottom',ptr:'slide',idle:'tilt3d'},{layout:'overlay',ovPos:'bottom',shade:true,ptr:'drop',idle:'pulse'},
+  {layout:'textTop',ptr:'flip',idle:'wiggle'},{layout:'textBottom',ptr:'stardust',idle:'glow'},{layout:'textTop',ptr:'pop',idle:'jump'},{layout:'overlay',ovPos:'top',shade:true,ptr:'roll',idle:'float'},{layout:'textBottom',ptr:'rainbow',idle:'tilt3d'}];
+const KEEPF=['cap','layout','ovPos','shade','ptr','idle','arr','popSz','popDelay','_sig'];
+async function autoDraft(from){const news=S.shots.slice(from);if(!news.length)return;
+  const bar=$('#draftBar'),msg=$('#draftMsg'),und=$('#draftUndo');clearTimeout(autoDraft.t);msg.textContent='Drafting your scenes…';und.hidden=true;bar.hidden=false;
+  const snap=news.map(sh=>({sh,f:Object.fromEntries(KEEPF.map(k=>[k,sh[k]])),pops:itemsOf(sh).map(m=>[m,m.pops,m.pop])})),looks=from===0?[S.intro,...S.shots,S.end].map(o=>[o,o.look.bg.type,o.look.bg.c1,o.look.bg.c2,o.look.bg.grad]):[];
+  const caps=new Set(S.shots.slice(0,from).map(x=>x.cap));let n=0,read=0;
+  for(let k=0;k<news.length;k++){const sh=news[k],gi=from+k;if(!S.shots.includes(sh))continue;const its=itemsOf(sh);
+    let lines=null;try{lines=await readText(sh)}catch{}if(lines)read++;
+    if(lines&&lines.length){const best=lines.map(l=>({l,s:capScore(l)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).map(x=>tidyCap(x.l.text)).find(t=>!caps.has(t));if(best)sh.cap=best}
+    caps.add(sh.cap);
+    /* layouts and motions: different from the scene before; Apply to succeeding scenes keeps the look but motions still vary */
+    const v=VARIETY[gi%VARIETY.length];{sh.layout=v.layout;sh.ovPos=v.ovPos||sh.ovPos||'top';sh.shade=!!v.shade;sh.ptr=its.length>1?['confetti','roll','rise','drop'][gi%4]:v.ptr;sh.idle=its.length>1&&gi%3===2?'shuffle':v.idle}
+    if(its.length>1)sh.arr=['fan','alternate','stagger','aligned'][gi%4];
+    /* pop out the eye-catching bits on every other scene that has them */
+    if(gi%2===1){let any=false;for(const m of its){if(m.vid)continue;const ls=m===sh?lines:await readText(m).catch(()=>null);const bx=ls?popBoxes(ls):[];if(bx.length){m.pops=bx;delete m.pop;any=true}}
+      if(any){sh.idle='popout';sh.popSz=35;sh.popDelay=.5}}
+    sh._sig=sigOf(sh);n++}
+  if(from===0){const col=appColors(news.flatMap(itemsOf).filter(m=>!m.vid).slice(0,4));if(col)for(const o of[S.intro,...S.shots,S.end]){Object.assign(o.look.bg,{type:'color',c1:col.c1,c2:col.c2,grad:true});if(o!==S.intro&&o!==S.end)o._sig=sigOf(o)}}
+  renderShots();refresh();bindLook();showScene(idxOf(SEL));
+  msg.textContent=n?`Drafted ${n} scene${n>1?'s':''}${read?'':' (captions need the phone app)'}`:'Nothing to draft';und.hidden=!n;
+  und.onclick=()=>{for(const x of snap){Object.assign(x.sh,x.f);for(const[m,a,b]of x.pops){m.pops=a;m.pop=b}}for(const[o,t,c1,c2,gr]of looks)Object.assign(o.look.bg,{type:t,c1,c2,grad:gr});
+    bar.hidden=true;renderShots();refresh();bindLook();showScene(idxOf(SEL))};
+  autoDraft.t=setTimeout(()=>{bar.hidden=true},7000)}
+window.RS={S,autoDraft:f=>autoDraft(f),setReader:f=>{readHook=f},pickPart:(i,c)=>pickPart(i,c),draw:t=>draw(t),refresh:()=>refresh(),get TL(){return TL},getMusic:t=>getMusic(t),get PROJ(){return PROJ},get INDEX(){return INDEX}};/* for automated checks */
 document.fonts.load('800 80px Poppins').catch(()=>{}).then(()=>boot()).then(()=>{renderShots();refresh();showScene(0)});
 }
 </script>
