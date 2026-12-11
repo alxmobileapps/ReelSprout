@@ -272,7 +272,7 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adju
 .toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);z-index:40;display:flex;align-items:center;gap:10px;padding:18px 26px;border-radius:18px;background:var(--field);color:var(--onField);font:700 20px Sora,system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.3);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
 .toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}.toast svg{width:26px;height:26px}
 .sheetWrap{position:fixed;inset:0;background:rgba(3,25,20,.45);display:grid;align-items:end;justify-items:center;z-index:10}
-#askWrap{z-index:30}#updWrap{z-index:40}#updWrap .sheet{text-align:center}/* confirmations always sit on top of other sheets */
+#askWrap{z-index:30}#popWrap{z-index:31}#updWrap{z-index:40}#updWrap .sheet{text-align:center}/* confirmations always sit on top of other sheets */
 .sheet{width:min(100%,560px);max-height:88dvh;overflow:auto;background:var(--card);color:var(--ink);border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:grid;gap:12px}
 @media(min-width:980px){.sheetWrap{align-items:center}.sheet{border-radius:22px}}
 .shTop{display:flex;align-items:center;justify-content:space-between}.shTop h2{font-size:20px}
@@ -306,6 +306,9 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adju
 }</style>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <div class="sheetWrap" id="updWrap" hidden><div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="updT"><h2 id="updT" style="font-size:20px">Update required</h2><p class="monNote" id="updM">A new version of ReelSprout is out. Update to keep using the app. Your projects stay on this device.</p><button type="button" class="exportBtn" id="updGo" style="width:100%;justify-content:center;min-height:48px">Update now</button></div></div>
+<div class="sheetWrap" id="popWrap" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="popT"><h2 id="popT" style="font-size:19px">Choose the part that pops out</h2><p class="monNote" style="margin:4px 0 10px">Drag the box to move it. Drag its corner to resize. Or draw a new box.</p>
+<div id="popStage" style="position:relative;margin:0 auto;touch-action:none;user-select:none"><canvas id="popCv" style="display:block;width:100%;height:100%;border-radius:10px"></canvas><div id="popBox" style="position:absolute;border:3px solid #fff;border-radius:10px;box-shadow:0 0 0 9999px rgba(0,0,0,.45),0 0 0 1px rgba(0,0,0,.4) inset;cursor:move"><i id="popH" style="position:absolute;right:-14px;bottom:-14px;width:28px;height:28px;border-radius:50%;background:#fff;border:3px solid var(--field)"></i></div></div>
+<div class="row" style="gap:10px;margin-top:14px"><button type="button" class="btn small" id="popNo" style="flex:1">Cancel</button><button type="button" class="exportBtn" id="popOk" style="flex:1;justify-content:center">Done</button></div></div></div>
 <div class="sheetWrap" id="askWrap" hidden><div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="askT"><h2 id="askT" style="font-size:19px"></h2><p class="monNote" id="askM"></p><div id="askB" style="display:grid;gap:8px"></div></div></div>
 <div class="sheetWrap" id="projWrap" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pjH">
   <div class="shTop"><h2 id="pjH">My projects</h2><button class="ib" id="closeProj" type="button" aria-label="Close"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -463,7 +466,7 @@ const LAYOUTS=[['textTop','Text top, image below'],['textBottom','Image top, tex
 function layoutOf(sh){return sh&&sh.layout||LAYOUTS[0][0]}
 /* phone frame fitted in box (bx,by,bw,bh); returns the final screen rect */
 const ARRS=[['aligned','Aligned'],['fan','Fan'],['center','Center straight'],['stack','Stacked'],['stagger','Staggered'],['alternate','Alternate']];
-const IDLES=[['none','None'],['wiggle','Wiggle'],['jump','Jump'],['float','Float'],['pulse','Pulse'],['shuffle','Shuffle (swap places)']];
+const IDLES=[['none','None'],['wiggle','Wiggle'],['jump','Jump'],['float','Float'],['pulse','Pulse'],['shuffle','Shuffle (swap places)'],['popout','Pop-out part'],['tilt3d','3D tilt'],['glow','Glow edges']];
 const FRMS=[['on','Phone frame'],['off','No frame (as uploaded)']];
 let IDLE={k:'none',i:0},FRM=true;
 const PTRS=[['rise','Rise'],['pop','Pop'],['fade','Fade'],['slide','Slide in'],['drop','Drop'],['flip','Flip'],['stardust','Stardust trail'],['rainbow','Rainbow trail'],['confetti','Confetti'],['roll','Roll'],['all','All at once']];
@@ -491,14 +494,34 @@ function frame(m,t,sc,mx,my,fw0,fh0,rot,anim,side,scrim){const ar=arOf(m);let fh
       case'jump':{const c=(ti*.9+IDLE.i*.33)%1,hop=c<.42?Math.sin(c/.42*Math.PI):0,sq=c<.06?Math.sin(c/.06*Math.PI)*.06:c>.42&&c<.5?Math.sin((c-.42)/.08*Math.PI)*.07:0;dy-=w*hop*fh*.1;sx*=1+w*sq;sy*=1-w*sq;break}
       case'float':dy+=w*Math.sin(ti*2.1+ph)*fh*.035;spin+=w*.02*Math.sin(ti*1.6+ph);break;
       case'pulse':{const q=1+w*.05*Math.pow(Math.max(0,Math.sin(ti*4.2+ph)),2);sx*=q;sy*=q;break}}}
-  cx.save();cx.globalAlpha*=a;cx.translate(mx+dx,my+dy);if(rot||spin)cx.rotate((rot||0)+spin);cx.scale(sx,sy);
+  const ti=t-1,iw=ti>0?clamp(ti/.35):0,ph=IDLE.i*1.3,K=IDLE.k,ta=K==='tilt3d'?iw*.42*Math.sin(ti*1.3+ph):0;
+  const tf=()=>{cx.translate(mx+dx,my+dy);if(rot||spin)cx.rotate((rot||0)+spin);cx.scale(sx,sy);if(ta)cx.transform(Math.cos(ta),Math.sin(ta)*.16,0,1,0,0)};
+  const outer=()=>FRM?rr(cx,-fw/2-pad,-fh/2-pad,fw+2*pad,fh+2*pad,R+pad):(cx.beginPath(),cx.rect(-fw/2,-fh/2,fw,fh));
+  cx.save();cx.globalAlpha*=a;tf();
+  if(ta){/* 3D tilt: the card's thickness shows on the side turned away, so its edge stands out */const th=Math.max(fw,fh)*.045*Math.abs(Math.sin(ta))/.42,sg=-Math.sign(ta);
+    cx.save();for(let q=8;q>=1;q--){cx.save();cx.translate(sg*th*q/8,th*q/16);outer();cx.fillStyle=FRM?`rgb(${10+q*3},${9+q*3},${14+q*3})`:`rgba(0,0,0,${.07+q*.02})`;cx.fill();cx.restore()}cx.restore()}
   if(FRM){cx.save();cx.shadowColor='rgba(0,0,0,.35)';cx.shadowBlur=60;cx.shadowOffsetY=26;rr(cx,-fw/2-pad,-fh/2-pad,fw+2*pad,fh+2*pad,R+pad);cx.fillStyle='#14121a';cx.fill();cx.restore();
     rr(cx,-fw/2,-fh/2,fw,fh,R);cx.clip();cx.fillStyle='#000';cx.fillRect(-fw/2,-fh/2,fw,fh);cover(cx,m.img,-fw/2,-fh/2,fw,fh,m.vid?1:1+.05*clamp(t/sc.d))}
   else{/* no frame: exactly as uploaded, square corners, see-through PNGs stay see-through */cx.beginPath();cx.rect(-fw/2,-fh/2,fw,fh);cx.clip();cx.drawImage(m.img,-fw/2,-fh/2,fw,fh)}
   if(scrim==='bottom'){const g=cx.createLinearGradient(0,fh*.05,0,fh/2);g.addColorStop(0,`rgba(${shadeRGB},0)`);g.addColorStop(1,`rgba(${shadeRGB},.72)`);cx.fillStyle=g;cx.fillRect(-fw/2,fh*.05,fw,fh*.45)}
   else if(scrim==='top'){const g=cx.createLinearGradient(0,-fh/2,0,-fh*.05);g.addColorStop(0,`rgba(${shadeRGB},.72)`);g.addColorStop(1,`rgba(${shadeRGB},0)`);cx.fillStyle=g;cx.fillRect(-fw/2,-fh/2,fw,fh*.45)}
   else if(scrim==='center'){const g=cx.createLinearGradient(0,-fh*.28,0,fh*.28);g.addColorStop(0,`rgba(${shadeRGB},0)`);g.addColorStop(.5,`rgba(${shadeRGB},.68)`);g.addColorStop(1,`rgba(${shadeRGB},0)`);cx.fillStyle=g;cx.fillRect(-fw/2,-fh*.28,fw,fh*.56)}
-  cx.restore();if(post)post();return rect}
+  if(ta){/* light sweeping across the tilted card */const pos=.5+Math.sin(ta)/.84,g=cx.createLinearGradient(-fw/2,-fh/2,fw/2,fh/2);
+    g.addColorStop(clamp(pos-.25),'rgba(255,255,255,0)');g.addColorStop(clamp(pos),'rgba(255,255,255,.28)');g.addColorStop(clamp(pos+.25),'rgba(255,255,255,0)');cx.fillStyle=g;cx.fillRect(-fw/2,-fh/2,fw,fh)}
+  const pp=K==='popout'&&iw>0&&!m.vid&&m.pop;if(pp){/* the chosen part pops out: the spot underneath goes a little dark */const z=FRM?1+.05*clamp(t/sc.d):1;cx.fillStyle=`rgba(0,0,0,${.3*iw})`;cx.fillRect((pp.x-.5)*fw*z,(pp.y-.5)*fh*z,pp.w*fw*z,pp.h*fh*z)}
+  cx.restore();
+  if(ta){/* bright rim on the edge facing the light */cx.save();cx.globalAlpha*=a;tf();outer();cx.lineWidth=Math.max(3,fw*.012);const g=cx.createLinearGradient(-fw/2,0,fw/2,0),l=ta>0;
+    g.addColorStop(0,`rgba(255,255,255,${l?.05:.85})`);g.addColorStop(1,`rgba(255,255,255,${l?.85:.05})`);cx.strokeStyle=g;cx.shadowColor='rgba(255,255,255,.7)';cx.shadowBlur=18;cx.stroke();cx.restore()}
+  if(K==='glow'&&iw>0){/* glowing edges with a light that runs around the border */cx.save();cx.globalAlpha*=a*iw;tf();const th=ti*1.6+ph,rx=Math.cos(th)*fw,ry=Math.sin(th)*fh,g=cx.createLinearGradient(-rx,-ry,rx,ry);
+    g.addColorStop(0,'rgba(255,230,150,.45)');g.addColorStop(.5,'rgba(255,240,180,.8)');g.addColorStop(1,'rgba(255,255,255,1)');
+    const pu=.75+.25*Math.sin(ti*3+ph);for(const[lw,bl]of[[fw*.035,70],[fw*.02,30],[fw*.01,10]]){outer();cx.lineWidth=Math.max(2,lw);cx.strokeStyle=g;cx.shadowColor=`rgba(255,235,170,${.9*pu})`;cx.shadowBlur=bl*pu*(W/1080);cx.stroke()}cx.restore()}
+  if(pp){const z=FRM?1+.05*clamp(t/sc.d):1,iwd=m.img.width,ihd=m.img.height,s1=1+IDLE.pz*eOut(iw),
+      cxp=(pp.x+pp.w/2-.5)*fw*z,cyp=(pp.y+pp.h/2-.5)*fh*z-iw*fh*.04+Math.sin(ti*2.2+ph)*fh*.018*iw,w0=pp.w*fw*z,h0=pp.h*fh*z,rd=Math.min(w0,h0)*.14;
+    cx.save();cx.globalAlpha*=a;tf();cx.translate(cxp,cyp);cx.scale(s1,s1);
+    cx.save();cx.shadowColor='rgba(0,0,0,.45)';cx.shadowBlur=40*iw;cx.shadowOffsetY=18*iw;rr(cx,-w0/2,-h0/2,w0,h0,rd);cx.fillStyle='#fff';cx.fill();cx.restore();
+    rr(cx,-w0/2,-h0/2,w0,h0,rd);cx.save();cx.clip();cx.drawImage(m.img,pp.x*iwd,pp.y*ihd,pp.w*iwd,pp.h*ihd,-w0/2,-h0/2,w0,h0);cx.restore();
+    cx.lineWidth=Math.max(3,w0*.025);cx.strokeStyle='rgba(255,255,255,.95)';cx.stroke();cx.restore()}
+  if(post)post();return rect}
 /* Confetti motion: once the photo lands, a burst shoots up from its top edge and flutters down */
 const CONF=['#ff3b30','#ff9500','#ffcc00','#34c759','#0a84ff','#bf5af2','#ff2d92','#ffffff'];
 function confetti(age,mx,my,fw,fh,rot){const life=2;if(age<0||age>life)return;const N=46,g=H*1.5,c=Math.cos(rot||0),sn=Math.sin(rot||0);cx.save();
@@ -526,7 +549,7 @@ function trail(kind,path,t,fw,sd,seed){const T=.9,life=.8,dt=.02;if(t>T+life)ret
 /* largest frame of aspect ar that, rotated by rot (plus its bezel), fits in cw x ch */
 function fitRot(ar,cw,ch,rot){const c=Math.abs(Math.cos(rot)),sn=Math.abs(Math.sin(rot)),k=1.08;let fh=Math.min(ch/(k*(ar*sn+c)),cw/(k*(ar*c+sn)));return{w:fh*ar,h:fh}}
 function phone(sh,u,sc,bx,by,bw,bh,scrim,mode){const its=itemsOf(sh),n=its.length,pm=sh.ptr||'rise',stg=pm==='all'?0:pm==='confetti'?.5:.18,an=pm==='all'?'rise':pm;
-  FRM=sh.frm!=='off';const ik=sh.idle||'none';IDLE={k:ik==='shuffle'?'none':ik,i:0};
+  FRM=sh.frm!=='off';const ik=sh.idle||'none';IDLE={k:ik==='shuffle'?'none':ik,i:0,pz:(sh.popSz==null?30:sh.popSz)/100};
   if(n<2)return frame(sh,u,sc,bx+bw/2,by+bh/2,bw,bh,0,an,0,scrim);
   const arr=sh.arr||'aligned',cxm=bx+bw/2,cym=by+bh/2,sl=[];
   {/* side by side (row) or one above another (col). Spacing is measured on what you see: each photo's frame
@@ -706,7 +729,7 @@ function renderEditor(){const isShot=typeof SEL==='number',o=curOf(SEL),L=o.look
       <div data-arr><label class="f" for="arrIn">Arrangement</label><select class="dd" id="arrIn">${opts(ARRS)}</select>
       <label class="f" for="ovlIn">Overlap: <span data-ovlv></span></label><input id="ovlIn" type="range" min="0" max="30" step="1" class="rng">
       <p class="fname" data-arrnote style="margin:6px 0 0"></p></div>
-      <div data-clip></div><div class="pills" data-pm style="margin-top:12px"></div></div></details>
+      <div data-clip></div><div class="pills" data-pm style="margin-top:12px"></div><div data-popui></div></div></details>
       <label class="f">Voiceover</label><div class="row" data-vo></div>`;
     const q=x=>ed.querySelector(x);
     const ci=q('#capIn');ci.value=sh.cap;ci.oninput=()=>{sh.cap=ci.value;dropSample();refresh()};
@@ -725,7 +748,7 @@ function renderEditor(){const isShot=typeof SEL==='number',o=curOf(SEL),L=o.look
     const its=itemsOf(sh),ib=q('[data-its]');
     its.forEach((m,k)=>{const d=document.createElement('div');d.className='it';const c=document.createElement('canvas');c.width=88;c.height=132;cover(c.getContext('2d'),m.img,0,0,88,132);d.append(c);
       if(its.length>1){const x=document.createElement('button');x.type='button';x.className='itX';x.setAttribute('aria-label',`Remove photo ${k+1}`);x.textContent='×';
-        x.onclick=()=>{if(k===0){const nx=sh.more.shift();['img','vid','start','len'].forEach(f=>sh[f]=nx[f])}else sh.more.splice(k-1,1);renderShots();refresh();go()};d.append(x)}
+        x.onclick=()=>{if(k===0){const nx=sh.more.shift();['img','vid','start','len','pop'].forEach(f=>sh[f]=nx[f])}else sh.more.splice(k-1,1);renderShots();refresh();go()};d.append(x)}
       ib.append(d)});
     if(its.length<3){const af=document.createElement('input');af.type='file';af.accept='image/*,video/*';af.className='hidden';af.id='addIt'+i;const al=document.createElement('label');al.className='it add';al.htmlFor=af.id;al.textContent='+';al.setAttribute('aria-label','Add a photo or clip to this scene');
       af.onchange=async()=>{const f=af.files[0];if(!f)return;try{const m=f.type.startsWith('video/')?await loadClip(f,''):{img:reg(await createImageBitmap(f),f,'img')};delete m.cap;sh.more.push(m);renderShots();refresh();go()}catch(e){console.warn(e)}};ib.append(al,af)}
@@ -750,6 +773,13 @@ function renderEditor(){const isShot=typeof SEL==='number',o=curOf(SEL),L=o.look
   lk.querySelectorAll('select[data-o]').forEach(el=>{const k=el.dataset.o;if(k==='dur'&&!DURS.some(d=>d[0]===o.dur))el.insertAdjacentHTML('afterbegin',`<option value="${o.dur}">${o.dur} s</option>`);el.value=String(o[k]==null?(k==='idle'?'none':k==='frm'?'on':''):o[k]);
     el.onchange=()=>{o[k]=k==='dur'?+el.value:el.value;refresh();k==='dur'?go():k==='ptr'?previewCut(me(),-.05):k==='idle'?previewCut(me(),.3):previewCut(me(),Math.max(.7,tdOf(TL.L,me())))}});
   {/* photo motion, idle motion and frame live in the scene's Photos and clips group */const pm=ed.querySelector('[data-pm]');if(pm&&isShot)lk.querySelectorAll('select[data-o=ptr],select[data-o=idle],select[data-o=frm]').forEach(el=>pm.append(el.closest('label')))}
+  if(isShot){const sh=o,box=ed.querySelector('[data-popui]'),me2=me;
+    const popUI=()=>{box.textContent='';if(sh.idle!=='popout')return;const its=itemsOf(sh),ph=its.filter(m=>!m.vid);
+      box.innerHTML=`<label class="f" for="popSz">Pop-out size: <span data-psv></span></label><input id="popSz" type="range" min="20" max="50" step="1" class="rng"><div class="row" data-pbtn style="flex-wrap:wrap;gap:8px;margin-top:8px"></div><p class="fname" style="margin:6px 0 0">${ph.length?'Choose the part of each photo that pops out.':'Pop-out works on photos, not clips.'}</p>`;
+      const r=box.querySelector('#popSz'),v=box.querySelector('[data-psv]');r.value=sh.popSz==null?30:sh.popSz;v.textContent='+'+r.value+'%';r.oninput=()=>{sh.popSz=+r.value;v.textContent='+'+r.value+'%';refresh();previewCut(me2(),.3)};
+      const bb=box.querySelector('[data-pbtn]');its.forEach((m,k)=>{if(m.vid)return;const b=document.createElement('button');b.type='button';b.className='btn small';b.textContent=(its.length>1?`Photo ${k+1}: `:'')+(m.pop?'Change part':'Choose part');
+        b.onclick=async()=>{const r2=await pickPart(m.img,m.pop);if(r2){m.pop=r2;refresh();popUI();previewCut(me2(),.3)}};bb.append(b)})};
+    popUI();const isel=ed.querySelector('select[data-o=idle]');if(isel)isel.addEventListener('change',()=>{if(sh.idle==='popout'&&itemsOf(sh).some(m=>!m.vid&&!m.pop)){itemsOf(sh).forEach(m=>{if(!m.vid&&!m.pop)m.pop={x:.3,y:.3,w:.4,h:.25}})}popUI()})}
   lk.querySelectorAll('select[data-t]').forEach(el=>{const k=el.dataset.t;el.value=L.tx[k]||el.options[0].value;el.onchange=async()=>{L.tx[k]=el.value;if(k==='font')await ensureFont();k==='anim'||k==='aspd'?previewCut(me(),.2):go()}});
   /* copy the whole look and motion from any other scene */
   const cp=$('#copyBox');cp.className='copy';
@@ -765,8 +795,8 @@ function renderEditor(){const isShot=typeof SEL==='number',o=curOf(SEL),L=o.look
       if(await ask(o.custom?'Replace your changes?':'Copy the look and motion?',o.custom?`${name} has its own look. Copy ${from}’s look and motion over it?`:`${name} will get ${from}’s look and motion.`,[['yes','Copy',1],['no','Cancel']])!=='yes')return;
       copyLook(src,o,SEL);o.custom=true;renderShots();refresh();ensureFont().then(go)}}}
 /* look and motion = theme, text style, background, transition, speed, duration, layout */
-function copyLook(src,o,sel){o.look=cloneLook(src.look);if(src.tr&&sel!=='intro')o.tr=src.tr;if(src.spd&&sel!=='intro')o.spd=src.spd;if(src.dur&&!(typeof sel==='number'&&hasClip(o)))o.dur=src.dur;if(typeof sel==='number'&&src.layout){o.layout=src.layout;o.ovPos=src.ovPos;o.shade=!!src.shade;o.shadeCol=src.shadeCol;o.arr=src.arr||o.arr;o.ptr=src.ptr||o.ptr;o.ovl=src.ovl;o.idle=src.idle||'none';o.frm=src.frm||'on'}}
-function sigOf(o){return JSON.stringify([o.look.tpl,o.look.tx,Object.assign({},o.look.bg,{img:!!o.look.bg.img&&o.look.bg.imgName,vid:!!o.look.bg.vid&&o.look.bg.vidName}),o.tr,o.spd,o.more&&hasClip(o)?0:o.dur,o.layout,o.ovPos,!!o.shade,o.shadeCol||'',o.arr,o.ptr,o.ovl,o.idle||'none',o.frm||'on'])}
+function copyLook(src,o,sel){o.look=cloneLook(src.look);if(src.tr&&sel!=='intro')o.tr=src.tr;if(src.spd&&sel!=='intro')o.spd=src.spd;if(src.dur&&!(typeof sel==='number'&&hasClip(o)))o.dur=src.dur;if(typeof sel==='number'&&src.layout){o.layout=src.layout;o.ovPos=src.ovPos;o.shade=!!src.shade;o.shadeCol=src.shadeCol;o.arr=src.arr||o.arr;o.ptr=src.ptr||o.ptr;o.ovl=src.ovl;o.idle=src.idle||'none';o.frm=src.frm||'on';o.popSz=src.popSz}}
+function sigOf(o){return JSON.stringify([o.look.tpl,o.look.tx,Object.assign({},o.look.bg,{img:!!o.look.bg.img&&o.look.bg.imgName,vid:!!o.look.bg.vid&&o.look.bg.vidName}),o.tr,o.spd,o.more&&hasClip(o)?0:o.dur,o.layout,o.ovPos,!!o.shade,o.shadeCol||'',o.arr,o.ptr,o.ovl,o.idle||'none',o.frm||'on',o.popSz==null?30:o.popSz])}
 /* after any edit: scene 1 pushes its look forward; any other screenshot scene edited by hand is marked as its own */
 let propT=0;function afterEdit(){clearTimeout(propT);propT=setTimeout(()=>{if(SEL===0)propagate(false);else if(typeof SEL==='number'){const sh=S.shots[SEL];if(sh&&sh._sig!==undefined&&sigOf(sh)!==sh._sig)sh.custom=true}},250)}
 async function propagate(force){const a=S.shots[0];if(!a||!S.applyNext)return;const sig=sigOf(a);if(!force&&sig===a._sig)return;a._sig=sig;
@@ -806,7 +836,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){wake();se
 document.addEventListener('change',e=>{if(e.target&&e.target.type==='file'){wake();setTimeout(wake,300)}},true);
 try{const A=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;if(A)A.addListener('resume',()=>{wake();setTimeout(wake,300)})}catch{}
 /* Android back button / Escape: close what is open, step back to the opening, then leave the app */
-function goBack(){if(!$('#updWrap').hidden)return false;/* back closes the app instead of skipping the update */if(!$('#askWrap').hidden){$('#askB').lastElementChild.click();return true}
+function goBack(){if(!$('#updWrap').hidden)return false;if(!$('#popWrap').hidden){$('#popNo').click();return true}/* back closes the app instead of skipping the update */if(!$('#askWrap').hidden){$('#askB').lastElementChild.click();return true}
   if(!$('#projWrap').hidden){$('#projWrap').hidden=true;return true}
   if(!$('#sheet').hidden){if(!$('#render').disabled)$('#sheet').hidden=true;return true}
   if($('.app').classList.contains('big')){setBig(false);return true}
@@ -1184,7 +1214,22 @@ async function checkUpdate(){if(!AppUpd||updBusy)return;updBusy=true;try{const i
       if(window.Capacitor.getPlatform()==='android'&&i.immediateUpdateAllowed){try{await AppUpd.performImmediateUpdate()}catch{}}}
     else $('#updWrap').hidden=true}catch{}finally{updBusy=false}}
 if(AppUpd){setTimeout(checkUpdate,1500);try{window.Capacitor.Plugins.App.addListener('resume',()=>setTimeout(checkUpdate,800))}catch{}}
-window.RS={S,draw:t=>draw(t),refresh:()=>refresh(),get TL(){return TL},getMusic:t=>getMusic(t),get PROJ(){return PROJ},get INDEX(){return INDEX}};/* for automated checks */
+/* lets the user pick a box on a photo; resolves to {x,y,w,h} as fractions, or null on cancel */
+function pickPart(img,cur){return new Promise(res=>{const wr=$('#popWrap'),st=$('#popStage'),cv=$('#popCv'),bx=$('#popBox'),iw=img.width,ih=img.height;
+  const maxW=Math.min(window.innerWidth-60,520),maxH=window.innerHeight*.58,sc=Math.min(maxW/iw,maxH/ih),W2=Math.round(iw*sc),H2=Math.round(ih*sc);
+  st.style.width=W2+'px';st.style.height=H2+'px';const dp=window.devicePixelRatio||1;cv.width=W2*dp;cv.height=H2*dp;cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+  let r=Object.assign({x:.3,y:.3,w:.4,h:.25},cur||{});const MIN=.06,show=()=>{Object.assign(bx.style,{left:r.x*W2+'px',top:r.y*H2+'px',width:r.w*W2+'px',height:r.h*H2+'px'})};show();
+  let drag=null;const pt=e=>{const b=st.getBoundingClientRect();return[clamp((e.clientX-b.left)/W2),clamp((e.clientY-b.top)/H2)]};
+  st.onpointerdown=e=>{e.preventDefault();st.setPointerCapture(e.pointerId);const[px,py]=pt(e);
+    drag=e.target.id==='popH'?{k:'size'}:e.target===bx?{k:'move',ox:px-r.x,oy:py-r.y}:{k:'new',sx:px,sy:py}};
+  st.onpointermove=e=>{if(!drag)return;const[px,py]=pt(e);
+    if(drag.k==='move'){r.x=clamp(px-drag.ox,0,1-r.w);r.y=clamp(py-drag.oy,0,1-r.h)}
+    else if(drag.k==='size'){r.w=clamp(px-r.x,MIN,1-r.x);r.h=clamp(py-r.y,MIN,1-r.y)}
+    else{const x0=Math.min(px,drag.sx),y0=Math.min(py,drag.sy);if(Math.abs(px-drag.sx)>.02||Math.abs(py-drag.sy)>.02)r={x:x0,y:y0,w:Math.max(MIN,Math.abs(px-drag.sx)),h:Math.max(MIN,Math.abs(py-drag.sy))};r.w=Math.min(r.w,1-r.x);r.h=Math.min(r.h,1-r.y)}show()};
+  st.onpointerup=st.onpointercancel=()=>{drag=null};
+  const done=v=>{wr.hidden=true;st.onpointerdown=st.onpointermove=st.onpointerup=null;res(v)};
+  $('#popOk').onclick=()=>done({x:+r.x.toFixed(4),y:+r.y.toFixed(4),w:+r.w.toFixed(4),h:+r.h.toFixed(4)});$('#popNo').onclick=()=>done(null);wr.hidden=false})}
+window.RS={S,pickPart:(i,c)=>pickPart(i,c),draw:t=>draw(t),refresh:()=>refresh(),get TL(){return TL},getMusic:t=>getMusic(t),get PROJ(){return PROJ},get INDEX(){return INDEX}};/* for automated checks */
 document.fonts.load('800 80px Poppins').catch(()=>{}).then(()=>boot()).then(()=>{renderShots();refresh();showScene(0)});
 }
 </script>
