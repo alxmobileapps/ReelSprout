@@ -509,17 +509,17 @@ function frame(m,t,sc,mx,my,fw0,fh0,rot,anim,side,scrim){const ar=arOf(m);let fh
   else if(scrim==='center'){const g=cx.createLinearGradient(0,-fh*.28,0,fh*.28);g.addColorStop(0,`rgba(${shadeRGB},0)`);g.addColorStop(.5,`rgba(${shadeRGB},.68)`);g.addColorStop(1,`rgba(${shadeRGB},0)`);cx.fillStyle=g;cx.fillRect(-fw/2,-fh*.28,fw,fh*.56)}
   if(ta){/* light sweeping across the tilted card */const pos=.5+Math.sin(ta)/.84,g=cx.createLinearGradient(-fw/2,-fh/2,fw/2,fh/2);
     g.addColorStop(clamp(pos-.25),'rgba(255,255,255,0)');g.addColorStop(clamp(pos),'rgba(255,255,255,.28)');g.addColorStop(clamp(pos+.25),'rgba(255,255,255,0)');cx.fillStyle=g;cx.fillRect(-fw/2,-fh/2,fw,fh)}
-  const pps=K==='popout'&&iw>0&&!m.vid?partsOf(m):[],pz=FRM?1+.05*clamp(t/sc.d):1;/* the chosen parts pop out: the spots underneath go a little dark */cx.fillStyle=`rgba(0,0,0,${.3*iw})`;for(const pp of pps)cx.fillRect((pp.x-.5)*fw*pz,(pp.y-.5)*fh*pz,pp.w*fw*pz,pp.h*fh*pz);
+  const tp=ti-(IDLE.pd||0),ip=tp>0?clamp(tp/.35):0,pps=K==='popout'&&ip>0&&!m.vid?partsOf(m):[],pz=FRM?1+.05*clamp(t/sc.d):1;/* the chosen parts pop out: the spots underneath go a little dark */cx.fillStyle=`rgba(0,0,0,${.3*ip})`;for(const pp of pps)cx.fillRect((pp.x-.5)*fw*pz,(pp.y-.5)*fh*pz,pp.w*fw*pz,pp.h*fh*pz);
   cx.restore();
   if(ta){/* bright rim on the edge facing the light */cx.save();cx.globalAlpha*=a;tf();outer();cx.lineWidth=Math.max(3,fw*.012);const g=cx.createLinearGradient(-fw/2,0,fw/2,0),l=ta>0;
     g.addColorStop(0,`rgba(255,255,255,${l?.05:.85})`);g.addColorStop(1,`rgba(255,255,255,${l?.85:.05})`);cx.strokeStyle=g;cx.shadowColor='rgba(255,255,255,.7)';cx.shadowBlur=18;cx.stroke();cx.restore()}
   if(K==='glow'&&iw>0){/* glowing edges with a light that runs around the border */cx.save();cx.globalAlpha*=a*iw;tf();const th=ti*1.6+ph,rx=Math.cos(th)*fw,ry=Math.sin(th)*fh,g=cx.createLinearGradient(-rx,-ry,rx,ry);
     g.addColorStop(0,'rgba(255,230,150,.45)');g.addColorStop(.5,'rgba(255,240,180,.8)');g.addColorStop(1,'rgba(255,255,255,1)');
     const pu=.75+.25*Math.sin(ti*3+ph);for(const[lw,bl]of[[fw*.035,70],[fw*.02,30],[fw*.01,10]]){outer();cx.lineWidth=Math.max(2,lw);cx.strokeStyle=g;cx.shadowColor=`rgba(255,235,170,${.9*pu})`;cx.shadowBlur=bl*pu*(W/1080);cx.stroke()}cx.restore()}
-  pps.forEach((pp,j)=>{const z=pz,iwd=m.img.width,ihd=m.img.height,s1=1+IDLE.pz*eOut(clamp((ti-j*.25)/.35)),q=ph+j*2.1,
-      cxp=(pp.x+pp.w/2-.5)*fw*z,cyp=(pp.y+pp.h/2-.5)*fh*z-iw*fh*.04+Math.sin(ti*2.2+q)*fh*.018*iw,w0=pp.w*fw*z,h0=pp.h*fh*z,rd=Math.min(w0,h0)*.14;
-    cx.save();cx.globalAlpha*=a;tf();cx.translate(cxp,cyp);cx.rotate(.025*Math.sin(ti*1.7+q)*iw);cx.scale(s1,s1);
-    cx.save();cx.shadowColor='rgba(0,0,0,.45)';cx.shadowBlur=40*iw;cx.shadowOffsetY=18*iw;rr(cx,-w0/2,-h0/2,w0,h0,rd);cx.fillStyle='#fff';cx.fill();cx.restore();
+  pps.forEach((pp,j)=>{const z=pz,iwd=m.img.width,ihd=m.img.height,s1=1+IDLE.pz*eOut(clamp((tp-j*.25)/.35)),q=ph+j*2.1,
+      cxp=(pp.x+pp.w/2-.5)*fw*z,cyp=(pp.y+pp.h/2-.5)*fh*z-ip*fh*.04+Math.sin(tp*2.2+q)*fh*.018*ip,w0=pp.w*fw*z,h0=pp.h*fh*z,rd=Math.min(w0,h0)*.14;
+    cx.save();cx.globalAlpha*=a;tf();cx.translate(cxp,cyp);cx.rotate(.025*Math.sin(tp*1.7+q)*ip);cx.scale(s1,s1);
+    cx.save();cx.shadowColor='rgba(0,0,0,.45)';cx.shadowBlur=40*ip;cx.shadowOffsetY=18*ip;rr(cx,-w0/2,-h0/2,w0,h0,rd);cx.fillStyle='#fff';cx.fill();cx.restore();
     rr(cx,-w0/2,-h0/2,w0,h0,rd);cx.save();cx.clip();cx.drawImage(m.img,pp.x*iwd,pp.y*ihd,pp.w*iwd,pp.h*ihd,-w0/2,-h0/2,w0,h0);cx.restore();
     cx.lineWidth=Math.max(3,w0*.025);cx.strokeStyle='rgba(255,255,255,.95)';cx.stroke();cx.restore()});
   if(post)post();return rect}
@@ -550,7 +550,7 @@ function trail(kind,path,t,fw,sd,seed){const T=.9,life=.8,dt=.02;if(t>T+life)ret
 /* largest frame of aspect ar that, rotated by rot (plus its bezel), fits in cw x ch */
 function fitRot(ar,cw,ch,rot){const c=Math.abs(Math.cos(rot)),sn=Math.abs(Math.sin(rot)),k=1.08;let fh=Math.min(ch/(k*(ar*sn+c)),cw/(k*(ar*c+sn)));return{w:fh*ar,h:fh}}
 function phone(sh,u,sc,bx,by,bw,bh,scrim,mode){const its=itemsOf(sh),n=its.length,pm=sh.ptr||'rise',stg=pm==='all'?0:pm==='confetti'?.5:.18,an=pm==='all'?'rise':pm;
-  FRM=sh.frm!=='off';const ik=sh.idle||'none';IDLE={k:ik==='shuffle'?'none':ik,i:0,pz:(sh.popSz==null?30:sh.popSz)/100};
+  FRM=sh.frm!=='off';const ik=sh.idle||'none';IDLE={k:ik==='shuffle'?'none':ik,i:0,pz:(sh.popSz==null?30:sh.popSz)/100,pd:+sh.popDelay||0};
   if(n<2)return frame(sh,u,sc,bx+bw/2,by+bh/2,bw,bh,0,an,0,scrim);
   const arr=sh.arr||'aligned',cxm=bx+bw/2,cym=by+bh/2,sl=[];
   {/* side by side (row) or one above another (col). Spacing is measured on what you see: each photo's frame
@@ -776,7 +776,9 @@ function renderEditor(){const isShot=typeof SEL==='number',o=curOf(SEL),L=o.look
   {/* photo motion, idle motion and frame live in the scene's Photos and clips group */const pm=ed.querySelector('[data-pm]');if(pm&&isShot)lk.querySelectorAll('select[data-o=ptr],select[data-o=idle],select[data-o=frm]').forEach(el=>pm.append(el.closest('label')))}
   if(isShot){const sh=o,box=ed.querySelector('[data-popui]'),me2=me;
     const popUI=()=>{box.textContent='';if(sh.idle!=='popout')return;const its=itemsOf(sh),ph=its.filter(m=>!m.vid);
-      box.innerHTML=`<label class="f" for="popSz">Pop-out size: <span data-psv></span></label><input id="popSz" type="range" min="20" max="50" step="1" class="rng"><div class="row" data-pbtn style="flex-wrap:wrap;gap:8px;margin-top:8px"></div><p class="fname" style="margin:6px 0 0">${ph.length?'Up to 3 parts of each photo can pop out. Tap a part to change or remove it.':'Pop-out works on photos, not clips.'}</p>`;
+      box.innerHTML=`<label class="f" for="popSz">Pop-out size: <span data-psv></span></label><input id="popSz" type="range" min="20" max="50" step="1" class="rng"><label class="f" for="popDl">Pops out after: <span data-pdv></span></label><input id="popDl" type="range" min="0" max="5" step="0.5" class="rng"><p class="fname" data-pdn style="margin:4px 0 0"></p><div class="row" data-pbtn style="flex-wrap:wrap;gap:8px;margin-top:8px"></div><p class="fname" style="margin:6px 0 0">${ph.length?'Up to 3 parts of each photo can pop out. Tap a part to change or remove it.':'Pop-out works on photos, not clips.'}</p>`;
+      {const d=box.querySelector('#popDl'),dv=box.querySelector('[data-pdv]'),dn=box.querySelector('[data-pdn]'),sd=()=>{const x=+sh.popDelay||0,sc=TL.L.find(q=>q.k==='shot'&&q.i===SEL);dv.textContent=x?x+' s after the photo lands':'right when the photo lands';dn.textContent=sc&&1+x>sc.d-.5?'This scene ends before the parts pop out. Make the scene longer or the wait shorter.':''};
+        d.value=+sh.popDelay||0;sd();d.oninput=()=>{sh.popDelay=+d.value;refresh();sd()};d.onchange=()=>previewCut(me2(),.3)}
       const r=box.querySelector('#popSz'),v=box.querySelector('[data-psv]');r.value=sh.popSz==null?30:sh.popSz;v.textContent='+'+r.value+'%';r.oninput=()=>{sh.popSz=+r.value;v.textContent='+'+r.value+'%';refresh();previewCut(me2(),.3)};
       const bb=box.querySelector('[data-pbtn]');bb.style.display='grid';bb.style.gap='8px';
       its.forEach((m,k)=>{if(m.vid)return;const ps=partsOf(m),row=document.createElement('div');row.className='row';row.style.cssText='flex-wrap:wrap;gap:8px;align-items:center';
@@ -803,8 +805,8 @@ function renderEditor(){const isShot=typeof SEL==='number',o=curOf(SEL),L=o.look
       if(await ask(o.custom?'Replace your changes?':'Copy the look and motion?',o.custom?`${name} has its own look. Copy ${from}’s look and motion over it?`:`${name} will get ${from}’s look and motion.`,[['yes','Copy',1],['no','Cancel']])!=='yes')return;
       copyLook(src,o,SEL);o.custom=true;renderShots();refresh();ensureFont().then(go)}}}
 /* look and motion = theme, text style, background, transition, speed, duration, layout */
-function copyLook(src,o,sel){o.look=cloneLook(src.look);if(src.tr&&sel!=='intro')o.tr=src.tr;if(src.spd&&sel!=='intro')o.spd=src.spd;if(src.dur&&!(typeof sel==='number'&&hasClip(o)))o.dur=src.dur;if(typeof sel==='number'&&src.layout){o.layout=src.layout;o.ovPos=src.ovPos;o.shade=!!src.shade;o.shadeCol=src.shadeCol;o.arr=src.arr||o.arr;o.ptr=src.ptr||o.ptr;o.ovl=src.ovl;o.idle=src.idle||'none';o.frm=src.frm||'on';o.popSz=src.popSz}}
-function sigOf(o){return JSON.stringify([o.look.tpl,o.look.tx,Object.assign({},o.look.bg,{img:!!o.look.bg.img&&o.look.bg.imgName,vid:!!o.look.bg.vid&&o.look.bg.vidName}),o.tr,o.spd,o.more&&hasClip(o)?0:o.dur,o.layout,o.ovPos,!!o.shade,o.shadeCol||'',o.arr,o.ptr,o.ovl,o.idle||'none',o.frm||'on',o.popSz==null?30:o.popSz])}
+function copyLook(src,o,sel){o.look=cloneLook(src.look);if(src.tr&&sel!=='intro')o.tr=src.tr;if(src.spd&&sel!=='intro')o.spd=src.spd;if(src.dur&&!(typeof sel==='number'&&hasClip(o)))o.dur=src.dur;if(typeof sel==='number'&&src.layout){o.layout=src.layout;o.ovPos=src.ovPos;o.shade=!!src.shade;o.shadeCol=src.shadeCol;o.arr=src.arr||o.arr;o.ptr=src.ptr||o.ptr;o.ovl=src.ovl;o.idle=src.idle||'none';o.frm=src.frm||'on';o.popSz=src.popSz;o.popDelay=src.popDelay}}
+function sigOf(o){return JSON.stringify([o.look.tpl,o.look.tx,Object.assign({},o.look.bg,{img:!!o.look.bg.img&&o.look.bg.imgName,vid:!!o.look.bg.vid&&o.look.bg.vidName}),o.tr,o.spd,o.more&&hasClip(o)?0:o.dur,o.layout,o.ovPos,!!o.shade,o.shadeCol||'',o.arr,o.ptr,o.ovl,o.idle||'none',o.frm||'on',o.popSz==null?30:o.popSz,+o.popDelay||0])}
 /* after any edit: scene 1 pushes its look forward; any other screenshot scene edited by hand is marked as its own */
 let propT=0;function afterEdit(){clearTimeout(propT);propT=setTimeout(()=>{if(SEL===0)propagate(false);else if(typeof SEL==='number'){const sh=S.shots[SEL];if(sh&&sh._sig!==undefined&&sigOf(sh)!==sh._sig)sh.custom=true}},250)}
 async function propagate(force){const a=S.shots[0];if(!a||!S.applyNext)return;const sig=sigOf(a);if(!force&&sig===a._sig)return;a._sig=sig;
