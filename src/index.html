@@ -705,7 +705,7 @@ function renderEditor(){const isShot=typeof SEL==='number',o=curOf(SEL),L=o.look
       <div data-arr><label class="f" for="arrIn">Arrangement</label><select class="dd" id="arrIn">${opts(ARRS)}</select>
       <label class="f" for="ovlIn">Overlap: <span data-ovlv></span></label><input id="ovlIn" type="range" min="0" max="30" step="1" class="rng">
       <p class="fname" data-arrnote style="margin:6px 0 0"></p></div>
-      <div data-clip></div></div></details>
+      <div data-clip></div><div class="pills" data-pm style="margin-top:12px"></div></div></details>
       <label class="f">Voiceover</label><div class="row" data-vo></div>`;
     const q=x=>ed.querySelector(x);
     const ci=q('#capIn');ci.value=sh.cap;ci.oninput=()=>{sh.cap=ci.value;dropSample();refresh()};
@@ -713,7 +713,7 @@ function renderEditor(){const isShot=typeof SEL==='number',o=curOf(SEL),L=o.look
       if(a==='l'&&i>0){S.shots.splice(i-1,0,S.shots.splice(i,1)[0]);SEL=i-1}else if(a==='r'&&i<n-1){S.shots.splice(i+1,0,S.shots.splice(i,1)[0]);SEL=i+1}
       else if(a==='x'){S.shots.splice(i,1);SEL=S.shots.length?Math.min(i,S.shots.length-1):'intro'}else return;renderShots();refresh();showScene(idxOf(SEL))});
     const updL=()=>{ed.querySelectorAll('.lay').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.l===sh.layout)));const full=sh.layout==='full';q('[data-ov]').hidden=sh.layout!=='overlay'&&!full;q('[data-shc]').hidden=!sh.shade;q('[data-arr]').hidden=full;
-      document.querySelectorAll('#edLook select[data-o=ptr],#edLook select[data-o=idle],#edLook select[data-o=frm]').forEach(pl=>pl.closest('label').hidden=full);
+      document.querySelectorAll('select[data-o=ptr],select[data-o=idle],select[data-o=frm]').forEach(pl=>pl.closest('label').hidden=full);
       ed.querySelectorAll('[data-seg=ovPos] button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===sh.ovPos)));ed.querySelectorAll('[data-seg=shade] button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===(sh.shade?'1':'0'))))};updL();
     const arrNote=()=>{const t=q('[data-arrnote]');if(t)t.textContent=(sh.layout==='imgLeft'||sh.layout==='imgRight'?'With text at the side, photos go one above another.':'Photos sit side by side.')+' Each can cover the next by up to the overlap above.'};
     ed.querySelectorAll('.lay').forEach(b=>b.onclick=()=>{sh.layout=b.dataset.l;updL();arrNote();go()});arrNote();
@@ -748,6 +748,7 @@ function renderEditor(){const isShot=typeof SEL==='number',o=curOf(SEL),L=o.look
     <label class="pill">Text size<select data-t="size">${opts([['s','S'],['m','M'],['l','L'],['xl','XL']])}</select></label></div>`;
   lk.querySelectorAll('select[data-o]').forEach(el=>{const k=el.dataset.o;if(k==='dur'&&!DURS.some(d=>d[0]===o.dur))el.insertAdjacentHTML('afterbegin',`<option value="${o.dur}">${o.dur} s</option>`);el.value=String(o[k]==null?(k==='idle'?'none':k==='frm'?'on':''):o[k]);
     el.onchange=()=>{o[k]=k==='dur'?+el.value:el.value;refresh();k==='dur'?go():k==='ptr'?previewCut(me(),-.05):k==='idle'?previewCut(me(),.3):previewCut(me(),Math.max(.7,tdOf(TL.L,me())))}});
+  {/* photo motion, idle motion and frame live in the scene's Photos and clips group */const pm=ed.querySelector('[data-pm]');if(pm&&isShot)lk.querySelectorAll('select[data-o=ptr],select[data-o=idle],select[data-o=frm]').forEach(el=>pm.append(el.closest('label')))}
   lk.querySelectorAll('select[data-t]').forEach(el=>{const k=el.dataset.t;el.value=L.tx[k]||el.options[0].value;el.onchange=async()=>{L.tx[k]=el.value;if(k==='font')await ensureFont();k==='anim'||k==='aspd'?previewCut(me(),.2):go()}});
   /* copy the whole look and motion from any other scene */
   const cp=$('#copyBox');cp.className='copy';
