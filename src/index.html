@@ -766,13 +766,14 @@ function renderEditor(){const isShot=typeof SEL==='number',o=curOf(SEL),L=o.look
     voRow(q('[data-vo]'),sh,'vo'+i)}
   /* look and motion pickers, the same for every scene (the opening has no transition in) */
   const lk=$('#edLook'),first=SEL==='intro',showDur=!(isShot&&hasClip(o));
-  lk.innerHTML=`<label class="f">Look and motion</label><div class="pills">
+  lk.innerHTML=`<details class="grp" id="grpLook"${S.lkOpen?' open':''}><summary>Scene look and motion</summary><div class="grpIn"><div class="pills">
     ${first?'':`<label class="pill">Transition in<select data-o="tr">${opts(TRANS)}</select></label><label class="pill">Transition speed<select data-o="spd">${opts(SPEEDS)}</select></label>`}
     ${showDur?`<label class="pill">Duration<select data-o="dur">${opts(DURS)}</select></label>`:''}
     ${isShot?`<label class="pill"${S.shots[SEL]&&S.shots[SEL].layout==='full'?' hidden':''}>Photo motion<select data-o="ptr">${opts(PTRS)}</select></label><label class="pill"${S.shots[SEL]&&S.shots[SEL].layout==='full'?' hidden':''}>Idle motion<select data-o="idle">${opts(IDLES)}</select></label><label class="pill"${S.shots[SEL]&&S.shots[SEL].layout==='full'?' hidden':''}>Frame<select data-o="frm">${opts(FRMS)}</select></label>`:''}
     <label class="pill">Font<select data-t="font">${opts(Object.entries(FONTS).map(([k,f])=>[k,f.n]))}</select></label>
     <label class="pill">Text animation<select data-t="anim">${opts(ANIMS)}</select></label><label class="pill">Text animation speed<select data-t="aspd">${opts(ASPDS)}</select></label>
-    <label class="pill">Text size<select data-t="size">${opts([['s','S'],['m','M'],['l','L'],['xl','XL']])}</select></label></div>`;
+    <label class="pill">Text size<select data-t="size">${opts([['s','S'],['m','M'],['l','L'],['xl','XL']])}</select></label></div></div></details>`;
+  lk.querySelector('#grpLook').ontoggle=e=>{S.lkOpen=e.target.open};
   lk.querySelectorAll('select[data-o]').forEach(el=>{const k=el.dataset.o;if(k==='dur'&&!DURS.some(d=>d[0]===o.dur))el.insertAdjacentHTML('afterbegin',`<option value="${o.dur}">${o.dur} s</option>`);el.value=String(o[k]==null?(k==='idle'?'none':k==='frm'?'on':''):o[k]);
     el.onchange=()=>{o[k]=k==='dur'?+el.value:el.value;refresh();k==='dur'?go():k==='ptr'?previewCut(me(),-.05):k==='idle'?previewCut(me(),.3):previewCut(me(),Math.max(.7,tdOf(TL.L,me())))}});
   {/* photo motion, idle motion and frame live in the scene's Photos and clips group */const pm=ed.querySelector('[data-pm]');if(pm&&isShot)lk.querySelectorAll('select[data-o=ptr],select[data-o=idle],select[data-o=frm]').forEach(el=>pm.append(el.closest('label')))}
