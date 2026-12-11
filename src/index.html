@@ -306,9 +306,9 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adju
 }</style>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <div class="sheetWrap" id="updWrap" hidden><div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="updT"><h2 id="updT" style="font-size:20px">Update required</h2><p class="monNote" id="updM">A new version of ReelSprout is out. Update to keep using the app. Your projects stay on this device.</p><button type="button" class="exportBtn" id="updGo" style="width:100%;justify-content:center;min-height:48px">Update now</button></div></div>
-<div class="sheetWrap" id="popWrap" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="popT"><h2 id="popT" style="font-size:19px">Choose the part that pops out</h2><p class="monNote" style="margin:4px 0 10px">Drag the box to move it. Drag its corner to resize. Or draw a new box.</p>
+<div class="sheetWrap" id="popWrap" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="popT"><h2 id="popT" style="font-size:19px">Choose the part that pops out</h2><p class="monNote" style="margin:4px 0 10px">Drag the box to move it. Drag its corner to resize. Or draw a new box. Dashed boxes are this photo’s other parts.</p>
 <div id="popStage" style="position:relative;margin:0 auto;touch-action:none;user-select:none"><canvas id="popCv" style="display:block;width:100%;height:100%;border-radius:10px"></canvas><div id="popBox" style="position:absolute;border:3px solid #fff;border-radius:10px;box-shadow:0 0 0 9999px rgba(0,0,0,.45),0 0 0 1px rgba(0,0,0,.4) inset;cursor:move"><i id="popH" style="position:absolute;right:-14px;bottom:-14px;width:28px;height:28px;border-radius:50%;background:#fff;border:3px solid var(--field)"></i></div></div>
-<div class="row" style="gap:10px;margin-top:14px"><button type="button" class="btn small" id="popNo" style="flex:1">Cancel</button><button type="button" class="exportBtn" id="popOk" style="flex:1;justify-content:center">Done</button></div></div></div>
+<div class="row" style="gap:10px;margin-top:14px"><button type="button" class="btn small" id="popDel" style="flex:1">Remove</button><button type="button" class="btn small" id="popNo" style="flex:1">Cancel</button><button type="button" class="exportBtn" id="popOk" style="flex:1;justify-content:center">Done</button></div></div></div>
 <div class="sheetWrap" id="askWrap" hidden><div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="askT"><h2 id="askT" style="font-size:19px"></h2><p class="monNote" id="askM"></p><div id="askB" style="display:grid;gap:8px"></div></div></div>
 <div class="sheetWrap" id="projWrap" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pjH">
   <div class="shTop"><h2 id="pjH">My projects</h2><button class="ib" id="closeProj" type="button" aria-label="Close"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -475,6 +475,7 @@ const hasClip=o=>itemsOf(o).some(m=>m.vid);
 function arOf(m){return(m.img.videoWidth||m.img.width)/(m.img.videoHeight||m.img.height)||.5625}
 /* one framed photo/clip centred at (mx,my), fitted inside fw0 x fh0; t = seconds since it starts entering */
 let shadeRGB='0,0,0';const rgbOf=h=>{const n=parseInt((h||'#000000').slice(1),16);return`${n>>16&255},${n>>8&255},${n&255}`};
+const partsOf=m=>m.pops||(m.pop?[m.pop]:[]);
 function frame(m,t,sc,mx,my,fw0,fh0,rot,anim,side,scrim){const ar=arOf(m);let fh=fh0,fw=fh*ar;if(fw>fw0){fw=fw0;fh=fw/ar}
   const rect={x:mx-fw/2,y:my-fh/2,w:fw,h:fh};if(t<0)return rect;
   const pad=Math.max(10,fw*.03),R=Math.min(fw,fh)*.08,e=eOut(t/.55);let a=1,dx=0,dy=0,sx=1,sy=1,post=null,spin=0;
@@ -508,19 +509,19 @@ function frame(m,t,sc,mx,my,fw0,fh0,rot,anim,side,scrim){const ar=arOf(m);let fh
   else if(scrim==='center'){const g=cx.createLinearGradient(0,-fh*.28,0,fh*.28);g.addColorStop(0,`rgba(${shadeRGB},0)`);g.addColorStop(.5,`rgba(${shadeRGB},.68)`);g.addColorStop(1,`rgba(${shadeRGB},0)`);cx.fillStyle=g;cx.fillRect(-fw/2,-fh*.28,fw,fh*.56)}
   if(ta){/* light sweeping across the tilted card */const pos=.5+Math.sin(ta)/.84,g=cx.createLinearGradient(-fw/2,-fh/2,fw/2,fh/2);
     g.addColorStop(clamp(pos-.25),'rgba(255,255,255,0)');g.addColorStop(clamp(pos),'rgba(255,255,255,.28)');g.addColorStop(clamp(pos+.25),'rgba(255,255,255,0)');cx.fillStyle=g;cx.fillRect(-fw/2,-fh/2,fw,fh)}
-  const pp=K==='popout'&&iw>0&&!m.vid&&m.pop;if(pp){/* the chosen part pops out: the spot underneath goes a little dark */const z=FRM?1+.05*clamp(t/sc.d):1;cx.fillStyle=`rgba(0,0,0,${.3*iw})`;cx.fillRect((pp.x-.5)*fw*z,(pp.y-.5)*fh*z,pp.w*fw*z,pp.h*fh*z)}
+  const pps=K==='popout'&&iw>0&&!m.vid?partsOf(m):[],pz=FRM?1+.05*clamp(t/sc.d):1;/* the chosen parts pop out: the spots underneath go a little dark */cx.fillStyle=`rgba(0,0,0,${.3*iw})`;for(const pp of pps)cx.fillRect((pp.x-.5)*fw*pz,(pp.y-.5)*fh*pz,pp.w*fw*pz,pp.h*fh*pz);
   cx.restore();
   if(ta){/* bright rim on the edge facing the light */cx.save();cx.globalAlpha*=a;tf();outer();cx.lineWidth=Math.max(3,fw*.012);const g=cx.createLinearGradient(-fw/2,0,fw/2,0),l=ta>0;
     g.addColorStop(0,`rgba(255,255,255,${l?.05:.85})`);g.addColorStop(1,`rgba(255,255,255,${l?.85:.05})`);cx.strokeStyle=g;cx.shadowColor='rgba(255,255,255,.7)';cx.shadowBlur=18;cx.stroke();cx.restore()}
   if(K==='glow'&&iw>0){/* glowing edges with a light that runs around the border */cx.save();cx.globalAlpha*=a*iw;tf();const th=ti*1.6+ph,rx=Math.cos(th)*fw,ry=Math.sin(th)*fh,g=cx.createLinearGradient(-rx,-ry,rx,ry);
     g.addColorStop(0,'rgba(255,230,150,.45)');g.addColorStop(.5,'rgba(255,240,180,.8)');g.addColorStop(1,'rgba(255,255,255,1)');
     const pu=.75+.25*Math.sin(ti*3+ph);for(const[lw,bl]of[[fw*.035,70],[fw*.02,30],[fw*.01,10]]){outer();cx.lineWidth=Math.max(2,lw);cx.strokeStyle=g;cx.shadowColor=`rgba(255,235,170,${.9*pu})`;cx.shadowBlur=bl*pu*(W/1080);cx.stroke()}cx.restore()}
-  if(pp){const z=FRM?1+.05*clamp(t/sc.d):1,iwd=m.img.width,ihd=m.img.height,s1=1+IDLE.pz*eOut(iw),
-      cxp=(pp.x+pp.w/2-.5)*fw*z,cyp=(pp.y+pp.h/2-.5)*fh*z-iw*fh*.04+Math.sin(ti*2.2+ph)*fh*.018*iw,w0=pp.w*fw*z,h0=pp.h*fh*z,rd=Math.min(w0,h0)*.14;
-    cx.save();cx.globalAlpha*=a;tf();cx.translate(cxp,cyp);cx.scale(s1,s1);
+  pps.forEach((pp,j)=>{const z=pz,iwd=m.img.width,ihd=m.img.height,s1=1+IDLE.pz*eOut(clamp((ti-j*.25)/.35)),q=ph+j*2.1,
+      cxp=(pp.x+pp.w/2-.5)*fw*z,cyp=(pp.y+pp.h/2-.5)*fh*z-iw*fh*.04+Math.sin(ti*2.2+q)*fh*.018*iw,w0=pp.w*fw*z,h0=pp.h*fh*z,rd=Math.min(w0,h0)*.14;
+    cx.save();cx.globalAlpha*=a;tf();cx.translate(cxp,cyp);cx.rotate(.025*Math.sin(ti*1.7+q)*iw);cx.scale(s1,s1);
     cx.save();cx.shadowColor='rgba(0,0,0,.45)';cx.shadowBlur=40*iw;cx.shadowOffsetY=18*iw;rr(cx,-w0/2,-h0/2,w0,h0,rd);cx.fillStyle='#fff';cx.fill();cx.restore();
     rr(cx,-w0/2,-h0/2,w0,h0,rd);cx.save();cx.clip();cx.drawImage(m.img,pp.x*iwd,pp.y*ihd,pp.w*iwd,pp.h*ihd,-w0/2,-h0/2,w0,h0);cx.restore();
-    cx.lineWidth=Math.max(3,w0*.025);cx.strokeStyle='rgba(255,255,255,.95)';cx.stroke();cx.restore()}
+    cx.lineWidth=Math.max(3,w0*.025);cx.strokeStyle='rgba(255,255,255,.95)';cx.stroke();cx.restore()});
   if(post)post();return rect}
 /* Confetti motion: once the photo lands, a burst shoots up from its top edge and flutters down */
 const CONF=['#ff3b30','#ff9500','#ffcc00','#34c759','#0a84ff','#bf5af2','#ff2d92','#ffffff'];
@@ -748,7 +749,7 @@ function renderEditor(){const isShot=typeof SEL==='number',o=curOf(SEL),L=o.look
     const its=itemsOf(sh),ib=q('[data-its]');
     its.forEach((m,k)=>{const d=document.createElement('div');d.className='it';const c=document.createElement('canvas');c.width=88;c.height=132;cover(c.getContext('2d'),m.img,0,0,88,132);d.append(c);
       if(its.length>1){const x=document.createElement('button');x.type='button';x.className='itX';x.setAttribute('aria-label',`Remove photo ${k+1}`);x.textContent='×';
-        x.onclick=()=>{if(k===0){const nx=sh.more.shift();['img','vid','start','len','pop'].forEach(f=>sh[f]=nx[f])}else sh.more.splice(k-1,1);renderShots();refresh();go()};d.append(x)}
+        x.onclick=()=>{if(k===0){const nx=sh.more.shift();['img','vid','start','len','pop','pops'].forEach(f=>sh[f]=nx[f])}else sh.more.splice(k-1,1);renderShots();refresh();go()};d.append(x)}
       ib.append(d)});
     if(its.length<3){const af=document.createElement('input');af.type='file';af.accept='image/*,video/*';af.className='hidden';af.id='addIt'+i;const al=document.createElement('label');al.className='it add';al.htmlFor=af.id;al.textContent='+';al.setAttribute('aria-label','Add a photo or clip to this scene');
       af.onchange=async()=>{const f=af.files[0];if(!f)return;try{const m=f.type.startsWith('video/')?await loadClip(f,''):{img:reg(await createImageBitmap(f),f,'img')};delete m.cap;sh.more.push(m);renderShots();refresh();go()}catch(e){console.warn(e)}};ib.append(al,af)}
@@ -775,11 +776,18 @@ function renderEditor(){const isShot=typeof SEL==='number',o=curOf(SEL),L=o.look
   {/* photo motion, idle motion and frame live in the scene's Photos and clips group */const pm=ed.querySelector('[data-pm]');if(pm&&isShot)lk.querySelectorAll('select[data-o=ptr],select[data-o=idle],select[data-o=frm]').forEach(el=>pm.append(el.closest('label')))}
   if(isShot){const sh=o,box=ed.querySelector('[data-popui]'),me2=me;
     const popUI=()=>{box.textContent='';if(sh.idle!=='popout')return;const its=itemsOf(sh),ph=its.filter(m=>!m.vid);
-      box.innerHTML=`<label class="f" for="popSz">Pop-out size: <span data-psv></span></label><input id="popSz" type="range" min="20" max="50" step="1" class="rng"><div class="row" data-pbtn style="flex-wrap:wrap;gap:8px;margin-top:8px"></div><p class="fname" style="margin:6px 0 0">${ph.length?'Choose the part of each photo that pops out.':'Pop-out works on photos, not clips.'}</p>`;
+      box.innerHTML=`<label class="f" for="popSz">Pop-out size: <span data-psv></span></label><input id="popSz" type="range" min="20" max="50" step="1" class="rng"><div class="row" data-pbtn style="flex-wrap:wrap;gap:8px;margin-top:8px"></div><p class="fname" style="margin:6px 0 0">${ph.length?'Up to 3 parts of each photo can pop out. Tap a part to change or remove it.':'Pop-out works on photos, not clips.'}</p>`;
       const r=box.querySelector('#popSz'),v=box.querySelector('[data-psv]');r.value=sh.popSz==null?30:sh.popSz;v.textContent='+'+r.value+'%';r.oninput=()=>{sh.popSz=+r.value;v.textContent='+'+r.value+'%';refresh();previewCut(me2(),.3)};
-      const bb=box.querySelector('[data-pbtn]');its.forEach((m,k)=>{if(m.vid)return;const b=document.createElement('button');b.type='button';b.className='btn small';b.textContent=(its.length>1?`Photo ${k+1}: `:'')+(m.pop?'Change part':'Choose part');
-        b.onclick=async()=>{const r2=await pickPart(m.img,m.pop);if(r2){m.pop=r2;refresh();popUI();previewCut(me2(),.3)}};bb.append(b)})};
-    popUI();const isel=ed.querySelector('select[data-o=idle]');if(isel)isel.addEventListener('change',()=>{if(sh.idle==='popout'&&itemsOf(sh).some(m=>!m.vid&&!m.pop)){itemsOf(sh).forEach(m=>{if(!m.vid&&!m.pop)m.pop={x:.3,y:.3,w:.4,h:.25}})}popUI()})}
+      const bb=box.querySelector('[data-pbtn]');bb.style.display='grid';bb.style.gap='8px';
+      its.forEach((m,k)=>{if(m.vid)return;const ps=partsOf(m),row=document.createElement('div');row.className='row';row.style.cssText='flex-wrap:wrap;gap:8px;align-items:center';
+        if(its.length>1){const l=document.createElement('span');l.className='fname';l.style.margin='0';l.textContent=`Photo ${k+1}`;row.append(l)}
+        const save=a=>{m.pops=a;delete m.pop;refresh();popUI();previewCut(me2(),.3)};
+        ps.forEach((pp,j)=>{const b=document.createElement('button');b.type='button';b.className='btn small';b.textContent=`Part ${j+1}`;
+          b.onclick=async()=>{const r2=await pickPart(m.img,pp,ps.filter((_,x)=>x!==j),ps.length>1);if(r2==='remove')save(ps.filter((_,x)=>x!==j));else if(r2){const a=ps.slice();a[j]=r2;save(a)}};row.append(b)});
+        if(ps.length<3){const b=document.createElement('button');b.type='button';b.className='btn small';b.textContent='+ Add part';
+          b.onclick=async()=>{const r2=await pickPart(m.img,null,ps,false);if(r2&&r2!=='remove')save([...ps,r2])};row.append(b)}
+        bb.append(row)})};
+    popUI();const isel=ed.querySelector('select[data-o=idle]');if(isel)isel.addEventListener('change',()=>{if(sh.idle==='popout')itemsOf(sh).forEach(m=>{if(!m.vid&&!partsOf(m).length)m.pops=[{x:.3,y:.3,w:.4,h:.25}]});popUI()})}
   lk.querySelectorAll('select[data-t]').forEach(el=>{const k=el.dataset.t;el.value=L.tx[k]||el.options[0].value;el.onchange=async()=>{L.tx[k]=el.value;if(k==='font')await ensureFont();k==='anim'||k==='aspd'?previewCut(me(),.2):go()}});
   /* copy the whole look and motion from any other scene */
   const cp=$('#copyBox');cp.className='copy';
@@ -1215,9 +1223,9 @@ async function checkUpdate(){if(!AppUpd||updBusy)return;updBusy=true;try{const i
     else $('#updWrap').hidden=true}catch{}finally{updBusy=false}}
 if(AppUpd){setTimeout(checkUpdate,1500);try{window.Capacitor.Plugins.App.addListener('resume',()=>setTimeout(checkUpdate,800))}catch{}}
 /* lets the user pick a box on a photo; resolves to {x,y,w,h} as fractions, or null on cancel */
-function pickPart(img,cur){return new Promise(res=>{const wr=$('#popWrap'),st=$('#popStage'),cv=$('#popCv'),bx=$('#popBox'),iw=img.width,ih=img.height;
+function pickPart(img,cur,others=[],canDel=false){return new Promise(res=>{const wr=$('#popWrap'),st=$('#popStage'),cv=$('#popCv'),bx=$('#popBox'),iw=img.width,ih=img.height;
   const maxW=Math.min(window.innerWidth-60,520),maxH=window.innerHeight*.58,sc=Math.min(maxW/iw,maxH/ih),W2=Math.round(iw*sc),H2=Math.round(ih*sc);
-  st.style.width=W2+'px';st.style.height=H2+'px';const dp=window.devicePixelRatio||1;cv.width=W2*dp;cv.height=H2*dp;cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+  st.style.width=W2+'px';st.style.height=H2+'px';const dp=window.devicePixelRatio||1;cv.width=W2*dp;cv.height=H2*dp;{const g=cv.getContext('2d');g.drawImage(img,0,0,cv.width,cv.height);others.forEach(o=>{const r=[o.x*cv.width,o.y*cv.height,o.w*cv.width,o.h*cv.height];g.setLineDash([]);g.lineWidth=5*dp;g.strokeStyle='rgba(0,0,0,.55)';g.strokeRect(...r);g.setLineDash([9*dp,6*dp]);g.lineWidth=3*dp;g.strokeStyle='#fff';g.strokeRect(...r)})}$('#popDel').hidden=!canDel;
   let r=Object.assign({x:.3,y:.3,w:.4,h:.25},cur||{});const MIN=.06,show=()=>{Object.assign(bx.style,{left:r.x*W2+'px',top:r.y*H2+'px',width:r.w*W2+'px',height:r.h*H2+'px'})};show();
   let drag=null;const pt=e=>{const b=st.getBoundingClientRect();return[clamp((e.clientX-b.left)/W2),clamp((e.clientY-b.top)/H2)]};
   st.onpointerdown=e=>{e.preventDefault();st.setPointerCapture(e.pointerId);const[px,py]=pt(e);
@@ -1228,7 +1236,7 @@ function pickPart(img,cur){return new Promise(res=>{const wr=$('#popWrap'),st=$(
     else{const x0=Math.min(px,drag.sx),y0=Math.min(py,drag.sy);if(Math.abs(px-drag.sx)>.02||Math.abs(py-drag.sy)>.02)r={x:x0,y:y0,w:Math.max(MIN,Math.abs(px-drag.sx)),h:Math.max(MIN,Math.abs(py-drag.sy))};r.w=Math.min(r.w,1-r.x);r.h=Math.min(r.h,1-r.y)}show()};
   st.onpointerup=st.onpointercancel=()=>{drag=null};
   const done=v=>{wr.hidden=true;st.onpointerdown=st.onpointermove=st.onpointerup=null;res(v)};
-  $('#popOk').onclick=()=>done({x:+r.x.toFixed(4),y:+r.y.toFixed(4),w:+r.w.toFixed(4),h:+r.h.toFixed(4)});$('#popNo').onclick=()=>done(null);wr.hidden=false})}
+  $('#popOk').onclick=()=>done({x:+r.x.toFixed(4),y:+r.y.toFixed(4),w:+r.w.toFixed(4),h:+r.h.toFixed(4)});$('#popNo').onclick=()=>done(null);$('#popDel').onclick=()=>done('remove');wr.hidden=false})}
 window.RS={S,pickPart:(i,c)=>pickPart(i,c),draw:t=>draw(t),refresh:()=>refresh(),get TL(){return TL},getMusic:t=>getMusic(t),get PROJ(){return PROJ},get INDEX(){return INDEX}};/* for automated checks */
 document.fonts.load('800 80px Poppins').catch(()=>{}).then(()=>boot()).then(()=>{renderShots();refresh();showScene(0)});
 }
