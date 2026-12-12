@@ -273,7 +273,7 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adju
 .draftBar{white-space:nowrap;position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:35;display:flex;align-items:center;gap:12px;max-width:calc(100% - 24px);padding:10px 10px 10px 16px;border-radius:14px;background:var(--ink);color:var(--bg);font:600 14px Inter,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.3)}.draftBar button{border:0;border-radius:10px;min-height:38px;padding:0 14px;background:var(--bg);color:var(--ink);font:700 14px Inter,system-ui,sans-serif}
 .toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}.toast svg{width:26px;height:26px}
 .sheetWrap{position:fixed;inset:0;background:rgba(3,25,20,.45);display:grid;align-items:end;justify-items:center;z-index:10}
-#askWrap{z-index:30}#popWrap{z-index:31}#updWrap{z-index:40}#updWrap .sheet{text-align:center}/* confirmations always sit on top of other sheets */
+#askWrap{z-index:30}#popWrap{z-index:31}#tapWrap{z-index:31}#tapList button{min-height:34px}#updWrap{z-index:40}#updWrap .sheet{text-align:center}/* confirmations always sit on top of other sheets */
 .sheet{width:min(100%,560px);max-height:88dvh;overflow:auto;background:var(--card);color:var(--ink);border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:grid;gap:12px}
 @media(min-width:980px){.sheetWrap{align-items:center}.sheet{border-radius:22px}}
 .shTop{display:flex;align-items:center;justify-content:space-between}.shTop h2{font-size:20px}
@@ -311,6 +311,11 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adju
 <div class="sheetWrap" id="popWrap" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="popT"><h2 id="popT" style="font-size:19px">Choose the part that pops out</h2><p class="monNote" style="margin:4px 0 10px">Drag the box to move it. Drag its corner to resize. Or draw a new box. Dashed boxes are this photo’s other parts.</p>
 <div id="popStage" style="position:relative;margin:0 auto;touch-action:none;user-select:none"><canvas id="popCv" style="display:block;width:100%;height:100%;border-radius:10px"></canvas><div id="popBox" style="position:absolute;border:3px solid #fff;border-radius:10px;box-shadow:0 0 0 9999px rgba(0,0,0,.45),0 0 0 1px rgba(0,0,0,.4) inset;cursor:move"><i id="popH" style="position:absolute;right:-14px;bottom:-14px;width:28px;height:28px;border-radius:50%;background:#fff;border:3px solid var(--field)"></i></div></div>
 <div class="row" style="gap:10px;margin-top:14px"><button type="button" class="btn small" id="popDel" style="flex:1">Remove</button><button type="button" class="btn small" id="popNo" style="flex:1">Cancel</button><button type="button" class="exportBtn" id="popOk" style="flex:1;justify-content:center">Done</button></div></div></div>
+<div class="sheetWrap" id="tapWrap" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="tapT"><h2 id="tapT" style="font-size:19px">Taps on this clip</h2><p class="monNote" style="margin:4px 0 10px">Move to the moment of a tap, then tap the spot on the screen. Tap near a dot to move it.</p>
+<div id="tapStage" style="position:relative;margin:0 auto;touch-action:none;user-select:none"><canvas id="tapCv" style="display:block;width:100%;height:100%;border-radius:10px;background:#000"></canvas></div>
+<div class="row" style="gap:10px;align-items:center;margin-top:10px"><button type="button" class="btn small" id="tapPlay" aria-label="Play">▶</button><input type="range" id="tapTime" class="rng" step="0.05" style="flex:1" aria-label="Time in the clip"><span class="fname" id="tapNow" style="margin:0;min-width:48px;text-align:right"></span></div>
+<div class="row" id="tapList" style="flex-wrap:wrap;gap:6px;margin-top:8px"></div>
+<div class="row" style="gap:10px;margin-top:12px"><button type="button" class="btn small" id="tapNo" style="flex:1">Cancel</button><button type="button" class="exportBtn" id="tapOk" style="flex:1;justify-content:center">Done</button></div></div></div>
 <div class="sheetWrap" id="askWrap" hidden><div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="askT"><h2 id="askT" style="font-size:19px"></h2><p class="monNote" id="askM"></p><div id="askB" style="display:grid;gap:8px"></div></div></div>
 <div class="sheetWrap" id="projWrap" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pjH">
   <div class="shTop"><h2 id="pjH">My projects</h2><button class="ib" id="closeProj" type="button" aria-label="Close"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -470,7 +475,8 @@ function layoutOf(sh){return sh&&sh.layout||LAYOUTS[0][0]}
 const ARRS=[['aligned','Aligned'],['fan','Fan'],['center','Center straight'],['stack','Stacked'],['stagger','Staggered'],['alternate','Alternate']];
 const IDLES=[['none','None'],['wiggle','Wiggle'],['jump','Jump'],['float','Float'],['pulse','Pulse'],['shuffle','Shuffle (swap places)'],['popout','Pop-out part'],['tilt3d','3D tilt'],['glow','Glow edges']];
 const FRMS=[['on','Phone frame'],['off','No frame (as uploaded)']];
-let IDLE={k:'none',i:0},FRM=true;
+let IDLE={k:'none',i:0},FRM=true,HAND='finger';
+const HANDS=[['finger','Hand'],['cartoon','Cartoon glove'],['dot','Dot with ripple'],['off','Off']];
 const PTRS=[['rise','Rise'],['pop','Pop'],['fade','Fade'],['slide','Slide in'],['drop','Drop'],['flip','Flip'],['stardust','Stardust trail'],['rainbow','Rainbow trail'],['confetti','Confetti'],['roll','Roll'],['all','All at once']];
 function itemsOf(sh){return sh?[sh,...(sh.more||[])]:[]}
 const hasClip=o=>itemsOf(o).some(m=>m.vid);
@@ -524,7 +530,37 @@ function frame(m,t,sc,mx,my,fw0,fh0,rot,anim,side,scrim){const ar=arOf(m);let fh
     cx.save();cx.shadowColor='rgba(0,0,0,.45)';cx.shadowBlur=40*ip;cx.shadowOffsetY=18*ip;rr(cx,-w0/2,-h0/2,w0,h0,rd);cx.fillStyle='#fff';cx.fill();cx.restore();
     rr(cx,-w0/2,-h0/2,w0,h0,rd);cx.save();cx.clip();cx.drawImage(m.img,pp.x*iwd,pp.y*ihd,pp.w*iwd,pp.h*ihd,-w0/2,-h0/2,w0,h0);cx.restore();
     cx.lineWidth=Math.max(3,w0*.025);cx.strokeStyle='rgba(255,255,255,.95)';cx.stroke();cx.restore()});
+  if(m.vid&&m.taps&&m.taps.length&&HAND!=='off'){cx.save();cx.globalAlpha*=a;tf();drawTaps(m,fw,fh);cx.restore()}
   if(post)post();return rect}
+/* ---------- taps on screen recordings: a hand that moves to each tap, presses, and leaves a ripple ---------- */
+function drawHand(style,L,press){const g=cx;g.save();g.rotate(-.26);g.scale(press,press);
+  const cartoon=style==='cartoon',fill=cartoon?'#ffffff':'#f2c4a0',edge=cartoon?'#1b1b1f':'rgba(110,62,36,.6)',lw=cartoon?L*.028:L*.014;
+  g.shadowColor='rgba(0,0,0,.35)';g.shadowBlur=L*.12;g.shadowOffsetY=L*.05;
+  const sh=(f)=>{g.beginPath();f();g.fillStyle=fill;g.fill()};
+  const finger=()=>rr(g,-L*.075,-L*.02,L*.15,L*.6,L*.075),palm=()=>rr(g,-L*.13,L*.4,L*.46,L*.5,L*.15),
+    folded=[0,1,2].map(k=>()=>rr(g,L*(.04+k*.09),L*(.33+k*.035),L*.12,L*.24,L*.06)),thumb=()=>{g.ellipse(-L*.13,L*.6,L*.075,L*.17,-.55,0,Math.PI*2)};
+  sh(()=>{palm()});g.shadowColor='transparent';
+  for(const f of[thumb,...folded,finger,palm]){g.beginPath();f();g.fillStyle=fill;g.fill();g.lineWidth=lw;g.strokeStyle=edge;g.stroke()}
+  if(!cartoon){g.beginPath();rr(g,-L*.05,L*.01,L*.1,L*.11,L*.04);g.fillStyle='#f9dfcc';g.fill();
+    g.beginPath();g.moveTo(-L*.06,L*.3);g.lineTo(L*.03,L*.3);g.moveTo(-L*.06,L*.17);g.lineTo(L*.03,L*.17);g.strokeStyle='rgba(150,90,60,.35)';g.lineWidth=L*.008;g.stroke()}
+  else{g.beginPath();rr(g,-L*.15,L*.86,L*.5,L*.16,L*.05);g.fillStyle='#fff';g.fill();g.lineWidth=lw;g.strokeStyle=edge;g.stroke()}
+  g.restore()}
+function tapState(ts,ct){/* where the hand is at clip time ct, how far it is pressed, and its fade */
+  const P=(a,b,f)=>({x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f}),eo=x=>{x=clamp(x);return x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2};
+  const f0=ts[0],fl=ts[ts.length-1],app=f0.t-.7,end=fl.t+1,start={x:f0.x+.22,y:f0.y+.3},exit={x:fl.x+.22,y:fl.y+.3};
+  if(ct<app||ct>end)return null;const al=Math.min(clamp((ct-app)/.25),clamp((end-ct)/.3));let pos;
+  if(ct<=f0.t-.18)pos=P(start,f0,eo((ct-app)/Math.max(.05,f0.t-.18-app)));
+  else{pos=null;for(let j=0;j<ts.length;j++){const a=ts[j],b=ts[j+1];if(ct<=a.t+.22){pos=a;break}
+      if(b&&ct<b.t-.18){const d=(b.t-.18)-(a.t+.22);pos=d>0?P(a,b,eo((ct-a.t-.22)/d)):b;break}}
+    if(!pos)pos=P(fl,exit,eo((ct-fl.t-.22)/.78))}
+  let pr=1;for(const q of ts){const d=ct-q.t;if(d>-.14&&d<.18)pr=Math.min(pr,1-.16*Math.sin((d+.14)/.32*Math.PI))}
+  return{pos,pr,al}}
+function drawTaps(m,fw,fh){const ts=m.taps.slice().sort((a,b)=>a.t-b.t),ct=m.vid.currentTime,L=Math.min(fw,fh)*.36,X=v=>(v-.5)*fw,Y=v=>(v-.5)*fh;
+  for(const q of ts){const d=ct-q.t;if(d<0||d>.6)continue;const k=d/.6;/* ripple */cx.beginPath();cx.arc(X(q.x),Y(q.y),L*(.06+.22*k),0,Math.PI*2);
+    cx.lineWidth=L*.03*(1-k);cx.strokeStyle=`rgba(255,255,255,${.9*(1-k)})`;cx.shadowColor='rgba(0,0,0,.4)';cx.shadowBlur=L*.05;cx.stroke();cx.shadowBlur=0;
+    cx.beginPath();cx.arc(X(q.x),Y(q.y),L*.07*(1-k*.5),0,Math.PI*2);cx.fillStyle=`rgba(255,255,255,${.45*(1-k)})`;cx.fill()}
+  if(HAND==='dot'){for(const q of ts){const d=ct-q.t;if(d<-.15||d>.35)continue;const a=d<0?1+d/.15:1-d/.35;cx.beginPath();cx.arc(X(q.x),Y(q.y),L*.1,0,Math.PI*2);cx.fillStyle=`rgba(255,255,255,${.6*a})`;cx.fill();cx.lineWidth=L*.012;cx.strokeStyle=`rgba(0,0,0,${.3*a})`;cx.stroke()}return}
+  const st=tapState(ts,ct);if(!st)return;cx.save();cx.globalAlpha*=st.al;cx.translate(X(st.pos.x),Y(st.pos.y));drawHand(HAND,L,st.pr);cx.restore()}
 /* Confetti motion: once the photo lands, a burst shoots up from its top edge and flutters down */
 const CONF=['#ff3b30','#ff9500','#ffcc00','#34c759','#0a84ff','#bf5af2','#ff2d92','#ffffff'];
 function confetti(age,mx,my,fw,fh,rot){const life=2;if(age<0||age>life)return;const N=46,g=H*1.5,c=Math.cos(rot||0),sn=Math.sin(rot||0);cx.save();
@@ -552,7 +588,7 @@ function trail(kind,path,t,fw,sd,seed){const T=.9,life=.8,dt=.02;if(t>T+life)ret
 /* largest frame of aspect ar that, rotated by rot (plus its bezel), fits in cw x ch */
 function fitRot(ar,cw,ch,rot){const c=Math.abs(Math.cos(rot)),sn=Math.abs(Math.sin(rot)),k=1.08;let fh=Math.min(ch/(k*(ar*sn+c)),cw/(k*(ar*c+sn)));return{w:fh*ar,h:fh}}
 function phone(sh,u,sc,bx,by,bw,bh,scrim,mode){const its=itemsOf(sh),n=its.length,pm=sh.ptr||'rise',stg=pm==='all'?0:pm==='confetti'?.5:.18,an=pm==='all'?'rise':pm;
-  FRM=sh.frm!=='off';const ik=sh.idle||'none';IDLE={k:ik==='shuffle'?'none':ik,i:0,pz:(sh.popSz==null?30:sh.popSz)/100,pd:+sh.popDelay||0};
+  FRM=sh.frm!=='off';HAND=sh.hand||'finger';const ik=sh.idle||'none';IDLE={k:ik==='shuffle'?'none':ik,i:0,pz:(sh.popSz==null?30:sh.popSz)/100,pd:+sh.popDelay||0};
   if(n<2)return frame(sh,u,sc,bx+bw/2,by+bh/2,bw,bh,0,an,0,scrim);
   const arr=sh.arr||'aligned',cxm=bx+bw/2,cym=by+bh/2,sl=[];
   {/* side by side (row) or one above another (col). Spacing is measured on what you see: each photo's frame
@@ -584,7 +620,8 @@ function shot(sc,u){const sh=S.shots[sc.i];if(!sh)return;shadeRGB=rgbOf(sh.shade
     const its=itemsOf(sh),n=its.length,tall=H>=W,gap=n>1?Math.max(3,6*k):0,pos=sh.ovPos||'top';
     its.forEach((m,q)=>{const bw=tall?W:(W-gap*(n-1))/n,bh=tall?(H-gap*(n-1))/n:H,bx=tall?0:q*(bw+gap),by=tall?q*(bh+gap):0,tq=u-q*.18;if(tq<0)return;
       cx.save();cx.globalAlpha*=clamp(tq/.35);cx.beginPath();cx.rect(bx,by,bw,bh);cx.clip();cx.fillStyle='#000';cx.fillRect(bx,by,bw,bh);
-      cover(cx,m.vid||m.img,bx,by,bw,bh,1.08-.08*eOut(tq/(sc.d||3)));cx.restore()});
+      const z=1.08-.08*eOut(tq/(sc.d||3));cover(cx,m.vid||m.img,bx,by,bw,bh,z);
+      if(m.vid&&m.taps&&m.taps.length&&(sh.hand||'finger')!=='off'){HAND=sh.hand||'finger';const iw=m.vid.videoWidth||9,ih=m.vid.videoHeight||16,s2=Math.max(bw/iw,bh/ih)*z;cx.translate(bx+bw/2,by+bh/2);drawTaps(m,iw*s2,ih*s2)}cx.restore()});
     if(n>1){cx.fillStyle='#000';for(let q=1;q<n;q++)tall?cx.fillRect(0,q*(H-gap*(n-1))/n+(q-1)*gap,W,gap):cx.fillRect(q*(W-gap*(n-1))/n+(q-1)*gap,0,gap,H)}
     if(cap){const lay=layout(cap,W-160*k,92*k,58*k,3,'head'),m=Math.max(90*vy,botM*.75),ty=pos==='top'?Math.max(90,topM*.8):pos==='center'?H/2-lay.h/2:H-lay.h-m;
       if(sh.shade&&tu>0){const pad=Math.max(120*k,lay.h*.7),y0=ty-pad,y1=ty+lay.h+pad,g=cx.createLinearGradient(0,y0,0,y1);
@@ -751,7 +788,7 @@ function renderEditor(){const isShot=typeof SEL==='number',o=curOf(SEL),L=o.look
     const its=itemsOf(sh),ib=q('[data-its]');
     its.forEach((m,k)=>{const d=document.createElement('div');d.className='it';const c=document.createElement('canvas');c.width=88;c.height=132;cover(c.getContext('2d'),m.img,0,0,88,132);d.append(c);
       if(its.length>1){const x=document.createElement('button');x.type='button';x.className='itX';x.setAttribute('aria-label',`Remove photo ${k+1}`);x.textContent='×';
-        x.onclick=()=>{if(k===0){const nx=sh.more.shift();['img','vid','start','len','pop','pops'].forEach(f=>sh[f]=nx[f])}else sh.more.splice(k-1,1);renderShots();refresh();go()};d.append(x)}
+        x.onclick=()=>{if(k===0){const nx=sh.more.shift();['img','vid','start','len','pop','pops','taps'].forEach(f=>sh[f]=nx[f])}else sh.more.splice(k-1,1);renderShots();refresh();go()};d.append(x)}
       ib.append(d)});
     if(its.length<3){const af=document.createElement('input');af.type='file';af.accept='image/*,video/*';af.className='hidden';af.id='addIt'+i;const al=document.createElement('label');al.className='it add';al.htmlFor=af.id;al.textContent='+';al.setAttribute('aria-label','Add a photo or clip to this scene');
       af.onchange=async()=>{const f=af.files[0];if(!f)return;try{const m=f.type.startsWith('video/')?await loadClip(f,''):{img:reg(await createImageBitmap(f),f,'img')};delete m.cap;sh.more.push(m);renderShots();refresh();go()}catch(e){console.warn(e)}};ib.append(al,af)}
@@ -762,7 +799,17 @@ function renderEditor(){const isShot=typeof SEL==='number',o=curOf(SEL),L=o.look
       w.innerHTML=`<label class="f">${its.length>1?'Clip '+(k+1):'Clip'}</label><div class="trim"><label>Start <input type="number" min="0" step="0.5"></label><label>Length <input type="number" min="1" step="0.5"></label><span></span></div>`;box.append(w);
       const[stI,lnI]=w.querySelectorAll('input');stI.value=m.start;stI.max=Math.max(0,dur-1).toFixed(1);lnI.value=m.len;w.querySelector('span').textContent='of '+dur.toFixed(1)+' s';
       stI.onchange=()=>{m.start=clamp(+stI.value||0,0,Math.max(0,dur-1));m.len=Math.min(m.len,dur-m.start);lnI.value=m.len;refresh()};
-      lnI.max=Math.max(1,dur-m.start).toFixed(1);lnI.onchange=()=>{m.len=clamp(+lnI.value||1,1,Math.max(1,dur-m.start));lnI.value=m.len;refresh()}})
+      lnI.max=Math.max(1,dur-m.start).toFixed(1);lnI.onchange=()=>{m.len=clamp(+lnI.value||1,1,Math.max(1,dur-m.start));lnI.value=m.len;refresh()};
+      const tr=document.createElement('div');tr.className='row';tr.style.cssText='flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px';
+      const n=(m.taps||[]).length;tr.innerHTML=`<span class="fname" style="margin:0">Taps: ${n}</span><button type="button" class="btn small" data-te>${n?'Edit taps':'Add taps'}</button><button type="button" class="btn small" data-tf>Find taps</button>`;w.append(tr);
+      tr.querySelector('[data-te]').onclick=async()=>{await editTaps(m);renderShots();refresh();go()};
+      tr.querySelector('[data-tf]').onclick=async()=>{const f=await findTaps(m);if(f===null)return;
+        if(!f.length){await ask('No taps found','Taps are found only in Android recordings made with Show taps turned on. You can still add them yourself with Edit taps.',[['ok','OK',true]]);return}
+        const v=(m.taps||[]).length?await ask(`Found ${f.length} tap${f.length>1?'s':''}`,'Replace the taps you already have, or add these to them?',[['rep','Replace',true],['add','Add'],['no','Cancel']]):'rep';if(v==='no')return;
+        m.taps=v==='add'?[...m.taps,...f]:f;renderShots();refresh();go()}})
+    if(its.some(m=>m.vid)){const hw=document.createElement('div');hw.innerHTML=`<label class="f" for="handIn">Taps shown as</label><select class="dd" id="handIn">${opts(HANDS)}</select>
+      <p class="fname" style="margin:6px 0 0">Find taps works on Android screen recordings made with <b>Show taps</b> on (Settings › Developer options › Show taps). On iPhone, add taps with Edit taps.</p>`;box.append(hw);
+      const hi=hw.querySelector('#handIn');hi.value=sh.hand||'finger';hi.onchange=()=>{sh.hand=hi.value;refresh();go()}}
     voRow(q('[data-vo]'),sh,'vo'+i)}
   /* look and motion pickers, the same for every scene (the opening has no transition in) */
   const lk=$('#edLook'),first=SEL==='intro',showDur=!(isShot&&hasClip(o));
@@ -808,8 +855,8 @@ function renderEditor(){const isShot=typeof SEL==='number',o=curOf(SEL),L=o.look
       if(await ask(o.custom?'Replace your changes?':'Copy the look and motion?',o.custom?`${name} has its own look. Copy ${from}’s look and motion over it?`:`${name} will get ${from}’s look and motion.`,[['yes','Copy',1],['no','Cancel']])!=='yes')return;
       copyLook(src,o,SEL);o.custom=true;renderShots();refresh();ensureFont().then(go)}}}
 /* look and motion = theme, text style, background, transition, speed, duration, layout */
-function copyLook(src,o,sel){o.look=cloneLook(src.look);if(src.tr&&sel!=='intro')o.tr=src.tr;if(src.spd&&sel!=='intro')o.spd=src.spd;if(src.dur&&!(typeof sel==='number'&&hasClip(o)))o.dur=src.dur;if(typeof sel==='number'&&src.layout){o.layout=src.layout;o.ovPos=src.ovPos;o.shade=!!src.shade;o.shadeCol=src.shadeCol;o.arr=src.arr||o.arr;o.ptr=src.ptr||o.ptr;o.ovl=src.ovl;o.idle=src.idle||'none';o.frm=src.frm||'on';o.popSz=src.popSz;o.popDelay=src.popDelay}}
-function sigOf(o){return JSON.stringify([o.look.tpl,o.look.tx,Object.assign({},o.look.bg,{img:!!o.look.bg.img&&o.look.bg.imgName,vid:!!o.look.bg.vid&&o.look.bg.vidName}),o.tr,o.spd,o.more&&hasClip(o)?0:o.dur,o.layout,o.ovPos,!!o.shade,o.shadeCol||'',o.arr,o.ptr,o.ovl,o.idle||'none',o.frm||'on',o.popSz==null?30:o.popSz,+o.popDelay||0])}
+function copyLook(src,o,sel){o.look=cloneLook(src.look);if(src.tr&&sel!=='intro')o.tr=src.tr;if(src.spd&&sel!=='intro')o.spd=src.spd;if(src.dur&&!(typeof sel==='number'&&hasClip(o)))o.dur=src.dur;if(typeof sel==='number'&&src.layout){o.layout=src.layout;o.ovPos=src.ovPos;o.shade=!!src.shade;o.shadeCol=src.shadeCol;o.arr=src.arr||o.arr;o.ptr=src.ptr||o.ptr;o.ovl=src.ovl;o.idle=src.idle||'none';o.frm=src.frm||'on';o.popSz=src.popSz;o.popDelay=src.popDelay;o.hand=src.hand}}
+function sigOf(o){return JSON.stringify([o.look.tpl,o.look.tx,Object.assign({},o.look.bg,{img:!!o.look.bg.img&&o.look.bg.imgName,vid:!!o.look.bg.vid&&o.look.bg.vidName}),o.tr,o.spd,o.more&&hasClip(o)?0:o.dur,o.layout,o.ovPos,!!o.shade,o.shadeCol||'',o.arr,o.ptr,o.ovl,o.idle||'none',o.frm||'on',o.popSz==null?30:o.popSz,+o.popDelay||0,o.hand||'finger'])}
 /* after any edit: scene 1 pushes its look forward; any other screenshot scene edited by hand is marked as its own */
 let propT=0;function afterEdit(){clearTimeout(propT);propT=setTimeout(()=>{if(SEL===0)propagate(false);else if(typeof SEL==='number'){const sh=S.shots[SEL];if(sh&&sh._sig!==undefined&&sigOf(sh)!==sh._sig)sh.custom=true}},250)}
 async function propagate(force){const a=S.shots[0];if(!a||!S.applyNext)return;const sig=sigOf(a);if(!force&&sig===a._sig)return;a._sig=sig;
@@ -849,7 +896,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){wake();se
 document.addEventListener('change',e=>{if(e.target&&e.target.type==='file'){wake();setTimeout(wake,300)}},true);
 try{const A=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;if(A)A.addListener('resume',()=>{wake();setTimeout(wake,300)})}catch{}
 /* Android back button / Escape: close what is open, step back to the opening, then leave the app */
-function goBack(){if(!$('#updWrap').hidden)return false;if(!$('#popWrap').hidden){$('#popNo').click();return true}/* back closes the app instead of skipping the update */if(!$('#askWrap').hidden){$('#askB').lastElementChild.click();return true}
+function goBack(){if(!$('#updWrap').hidden)return false;if(!$('#popWrap').hidden){$('#popNo').click();return true}if(!$('#tapWrap').hidden){$('#tapNo').click();return true}/* back closes the app instead of skipping the update */if(!$('#askWrap').hidden){$('#askB').lastElementChild.click();return true}
   if(!$('#projWrap').hidden){$('#projWrap').hidden=true;return true}
   if(!$('#sheet').hidden){if(!$('#render').disabled)$('#sheet').hidden=true;return true}
   if($('.app').classList.contains('big')){setBig(false);return true}
@@ -1296,7 +1343,48 @@ async function autoDraft(from){const news=S.shots.slice(from);if(!news.length)re
   und.onclick=()=>{for(const x of snap){Object.assign(x.sh,x.f);for(const[m,a,b]of x.pops){m.pops=a;m.pop=b}}for(const[o,t,c1,c2,gr]of looks)Object.assign(o.look.bg,{type:t,c1,c2,grad:gr});
     bar.hidden=true;renderShots();refresh();bindLook();showScene(idxOf(SEL))};
   autoDraft.t=setTimeout(()=>{bar.hidden=true},7000)}
-window.RS={S,autoDraft:f=>autoDraft(f),setReader:f=>{readHook=f},pickPart:(i,c)=>pickPart(i,c),draw:t=>draw(t),refresh:()=>refresh(),get TL(){return TL},getMusic:t=>getMusic(t),get PROJ(){return PROJ},get INDEX(){return INDEX}};/* for automated checks */
+/* tap editor: scrub the clip, tap the screen where the finger pressed */
+function editTaps(m){return new Promise(res=>{stop();const v=m.vid,wr=$('#tapWrap'),st=$('#tapStage'),cv=$('#tapCv'),tm=$('#tapTime'),now=$('#tapNow'),pl=$('#tapPlay'),list=$('#tapList');
+  const vw=v.videoWidth||9,vh=v.videoHeight||16,maxW=Math.min(window.innerWidth-60,420),maxH=window.innerHeight*.5,sc=Math.min(maxW/vw,maxH/vh),W2=Math.round(vw*sc),H2=Math.round(vh*sc),dp=window.devicePixelRatio||1;
+  st.style.width=W2+'px';st.style.height=H2+'px';cv.width=W2*dp;cv.height=H2*dp;const g=cv.getContext('2d');
+  let taps=(m.taps||[]).map(q=>Object.assign({},q)),playing2=false,rq=0;const t0=m.start||0,t1=Math.min(v.duration||t0+m.len,t0+(m.len||v.duration||1));
+  tm.min=t0;tm.max=t1;tm.value=Math.max(t0,Math.min(t1,v.currentTime));
+  const draw=()=>{g.drawImage(v,0,0,cv.width,cv.height);const ct=v.currentTime;now.textContent=(ct-t0).toFixed(1)+' s';
+    taps.forEach((q,k)=>{const d=Math.abs(ct-q.t);if(d>.6)return;const a=1-d/.6;g.beginPath();g.arc(q.x*cv.width,q.y*cv.height,16*dp,0,Math.PI*2);g.fillStyle=`rgba(255,77,109,${.55*a})`;g.fill();g.lineWidth=3*dp;g.strokeStyle=`rgba(255,255,255,${a})`;g.stroke();
+      g.fillStyle=`rgba(255,255,255,${a})`;g.font=`700 ${13*dp}px Inter,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(String(k+1),q.x*cv.width,q.y*cv.height)})};
+  const seek=t=>{v.currentTime=t};v.addEventListener('seeked',draw);
+  const lst=()=>{taps.sort((a,b)=>a.t-b.t);list.textContent='';taps.forEach((q,k)=>{const b=document.createElement('button');b.type='button';b.className='btn small';b.textContent=`${k+1} · ${(q.t-t0).toFixed(1)} s  ✕`;b.setAttribute('aria-label',`Remove tap ${k+1}`);
+      b.onclick=()=>{taps.splice(k,1);lst();draw()};list.append(b)});if(!taps.length){const p=document.createElement('span');p.className='fname';p.style.margin='0';p.textContent='No taps yet.';list.append(p)}};
+  const loop=()=>{if(!playing2)return;if(v.currentTime>=t1-.03){v.pause();playing2=false;pl.textContent='▶';return}tm.value=v.currentTime;draw();rq=requestAnimationFrame(loop)};
+  pl.onclick=()=>{if(playing2){v.pause();playing2=false;pl.textContent='▶';return}if(v.currentTime>=t1-.05)v.currentTime=t0;v.play().then(()=>{playing2=true;pl.textContent='❚❚';loop()}).catch(()=>{})};
+  tm.oninput=()=>{if(playing2){v.pause();playing2=false;pl.textContent='▶'}seek(+tm.value)};
+  st.onpointerdown=e=>{e.preventDefault();if(playing2){v.pause();playing2=false;pl.textContent='▶'}const b=st.getBoundingClientRect(),x=clamp((e.clientX-b.left)/W2),y=clamp((e.clientY-b.top)/H2),ct=v.currentTime;
+    const near=taps.find(q=>Math.abs(q.t-ct)<.3&&Math.hypot((q.x-x)*W2,(q.y-y)*H2)<30);if(near){near.x=x;near.y=y}else taps.push({t:+ct.toFixed(3),x:+x.toFixed(4),y:+y.toFixed(4)});lst();draw()};
+  const done=ok=>{v.pause();playing2=false;cancelAnimationFrame(rq);v.removeEventListener('seeked',draw);st.onpointerdown=null;wr.hidden=true;if(ok)m.taps=taps.sort((a,b)=>a.t-b.t);res(ok)};
+  $('#tapOk').onclick=()=>done(true);$('#tapNo').onclick=()=>done(false);lst();wr.hidden=false;seek(+tm.value);if(v.readyState>=2)draw()})}
+/* find Android "Show taps" dots: a pale round spot that appears for a moment, then goes away. All on the device. */
+async function findTaps(m){stop();const v=m.vid,t0=m.start||0,t1=Math.min(v.duration||t0+m.len,t0+(m.len||1)),W3=160,H3=Math.max(1,Math.round(W3*(v.videoHeight||16)/(v.videoWidth||9)));
+  const c=document.createElement('canvas');c.width=W3;c.height=H3;const g=c.getContext('2d',{willReadFrequently:true});
+  const bar=$('#draftBar'),msg=$('#draftMsg');clearTimeout(autoDraft.t);$('#draftUndo').hidden=true;bar.hidden=false;
+  const ri=Math.max(3,Math.round(W3*.03)),ro1=Math.round(W3*.058),ro2=Math.round(W3*.08),R2=ro2*ro2;
+  const offs=[[],[]];for(let dy=-ro2;dy<=ro2;dy+=1)for(let dx=-ro2;dx<=ro2;dx+=1){const d=Math.hypot(dx,dy);if(d<=ri)offs[0].push(dy*W3+dx);else if(d>=ro1&&d<=ro2)offs[1].push(dy*W3+dx)}
+  const step=.1,N=Math.ceil((t1-t0)/step),FR=[],n0=offs[0].length,n1=offs[1].length;
+  const stat=(F,o)=>{let si=0,si2=0,ss=0,so=0,sso=0;for(const k of offs[0]){const L=F.L[o+k];si+=L;si2+=L*L;ss+=F.S[o+k]}for(const k of offs[1]){so+=F.L[o+k];sso+=F.S[o+k]}ss/=255;sso/=255;
+    const mi=si/n0;return{mi,sc:mi-so/n1,sd:Math.sqrt(Math.max(0,si2/n0-mi*mi)),pale:ss/n0<=sso/n1+.04}};
+  for(let s=0;s<=N;s++){const t=Math.min(t1-.02,t0+s*step);await seekTo(v,t);g.drawImage(v,0,0,W3,H3);const d=g.getImageData(0,0,W3,H3).data,L=new Uint8ClampedArray(W3*H3),Sa=new Uint8ClampedArray(W3*H3);
+    for(let i=0,p=0;i<L.length;i++,p+=4){const r=d[p],gg=d[p+1],b=d[p+2],mx=Math.max(r,gg,b),mn=Math.min(r,gg,b);L[i]=.299*r+.587*gg+.114*b;Sa[i]=mx?(mx-mn)/mx*255:0}
+    FR.push({t,L,S:Sa});msg.textContent=`Looking for taps… ${Math.round(s/N*80)}%`}
+  /* a tap = a pale round spot that is new in this frame and gone again within 2 s (so buttons and icons that stay are ignored) */
+  const ev=[];for(let f=1;f<FR.length;f++){const F=FR[f],Pv=FR[f-1];let best=null;
+    for(let y=ro2;y<H3-ro2;y+=2)for(let x=ro2;x<W3-ro2;x+=2){const o=y*W3+x,a=stat(F,o);if(a.sc<10||a.sd>22||!a.pale||a.mi<120)continue;
+      let pm=0;for(const k of offs[0])pm+=Pv.L[o+k];const nw=a.mi-pm/n0;if(nw<12)continue;const sc=a.sc+Math.min(nw,40);if(!best||sc>best.s)best={s:sc,x,y,o}}
+    if(!best)continue;let gone=false;for(let h=f+1;h<FR.length&&FR[h].t-F.t<=2.05;h++){if(stat(FR[h],best.o).sc<5||FR[h].L[best.o]<F.L[best.o]-12){gone=true;break}}if(!gone)continue;
+    ev.push({t:F.t,x:best.x/W3,y:best.y/H3});msg.textContent=`Looking for taps… ${80+Math.round(f/FR.length*20)}%`}
+  const out=[];for(const e of ev){const l=out[out.length-1];if(l&&e.t-l._t<=.35&&Math.hypot(e.x-l._x,(e.y-l._y)*H3/W3)<.18){l._t=e.t;l._x=e.x;l._y=e.y;continue}
+    out.push({t:+e.t.toFixed(3),x:+e.x.toFixed(4),y:+e.y.toFixed(4),_t:e.t,_x:e.x,_y:e.y})}
+  out.forEach(o=>{delete o._t;delete o._x;delete o._y});
+  bar.hidden=true;await seekTo(v,t0);return out}
+window.RS={S,findTaps:m=>findTaps(m),autoDraft:f=>autoDraft(f),setReader:f=>{readHook=f},pickPart:(i,c)=>pickPart(i,c),draw:t=>draw(t),refresh:()=>refresh(),get TL(){return TL},getMusic:t=>getMusic(t),get PROJ(){return PROJ},get INDEX(){return INDEX}};/* for automated checks */
 document.fonts.load('800 80px Poppins').catch(()=>{}).then(()=>boot()).then(()=>{renderShots();refresh();showScene(0)});
 }
 </script>
