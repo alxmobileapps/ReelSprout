@@ -1,0 +1,10 @@
+# ReelSprout connector for Claude (Cloudflare Workers, free plan)
+name = "reelsprout"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+workers_dev = true
+
+# the KV namespace id is filled in by the deploy workflow
+[[kv_namespaces]]
+binding = "DRAFTS"
+id = "KV_ID_PLACEHOLDER"
