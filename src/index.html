@@ -84,6 +84,8 @@ button,input,select{font:inherit;font-size:16px}
 
 <style>
 .strip{display:flex;gap:8px;overflow-x:auto;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--card);scrollbar-width:thin}
+.tile[data-si]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.tile.dragging{z-index:5;box-shadow:0 10px 24px rgba(0,0,0,.35);transition:none;opacity:.92}
+.strip .tile.dropB{box-shadow:-5px 0 0 0 #2f8f12}.strip .tile.dropA{box-shadow:5px 0 0 0 #2f8f12}.strip.vert .tile.dropB{box-shadow:0 -5px 0 0 #2f8f12}.strip.vert .tile.dropA{box-shadow:0 5px 0 0 #2f8f12}
 .tile{flex:none;position:relative;width:46px;height:68px;border-radius:10px;border:2px solid transparent;background:var(--bg);cursor:pointer;padding:0;overflow:hidden;color:var(--ink)}
 .tile canvas,.tile img{width:100%;height:100%;object-fit:cover;display:block}
 .tile span{position:absolute;left:4px;bottom:4px;min-width:18px;padding:1px 5px;border-radius:6px;background:rgba(0,0,0,.62);color:#fff;font-size:11px;font-weight:600;line-height:16px}
@@ -393,7 +395,7 @@ function layout(txt,max,px,minPx,maxLines,role='head'){if(S.tx.upper)txt=String(
   for(;p>=minPx;p-=4){setF(p,role);L=wrap(txt,max);if(L.length<=maxLines)break}
   if(p<minPx){p=minPx;setF(p,role);L=wrap(txt,max).slice(0,maxLines)}
   return{L,p,role,f:fstr(p,role),lh:p*S.tx.lh,h:L.length*p*S.tx.lh}}
-function cover(g,img,x,y,w,h,z=1,ox=0,oy=0){const iw=img.videoWidth||img.width,ih=img.videoHeight||img.height;if(!iw||!ih)return;const s=Math.max(w/iw,h/ih)*z,dw=iw*s,dh=ih*s;g.drawImage(img,x+(w-dw)/2+ox,y+(h-dh)/2+oy,dw,dh)}
+function cover(g,img,x,y,w,h,z=1,ox=0,oy=0){const iw=img.videoWidth||img.width,ih0=img.videoHeight||img.height,ct=img._ct||0,ih=ih0*(1-ct);if(!iw||!ih)return;const s=Math.max(w/iw,h/ih)*z,dw=iw*s,dh=ih*s;if(ct)return g.drawImage(img,0,ih0*ct,iw,ih,x+(w-dw)/2+ox,y+(h-dh)/2+oy,dw,dh);g.drawImage(img,x+(w-dw)/2+ox,y+(h-dh)/2+oy,dw,dh)}
 function lum(hex){const n=parseInt((hex||'#000').slice(1),16);return(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255}
 function media(){return(S.bg.type==='image'&&S.bg.img)||(S.bg.type==='video'&&S.bg.vid)}
 function inkCol(){return S.tx.col||(S.tx.box?P.chipInk:(media()?'#ffffff':S.bg.type==='color'?(lum(S.bg.c1)>.6?'#12151f':'#ffffff'):P.ink))}
@@ -480,7 +482,8 @@ const HANDS=[['finger','Hand'],['cartoon','Cartoon glove'],['dot','Dot with ripp
 const PTRS=[['rise','Rise'],['pop','Pop'],['fade','Fade'],['slide','Slide in'],['drop','Drop'],['flip','Flip'],['stardust','Stardust trail'],['rainbow','Rainbow trail'],['confetti','Confetti'],['roll','Roll'],['all','All at once']];
 function itemsOf(sh){return sh?[sh,...(sh.more||[])]:[]}
 const hasClip=o=>itemsOf(o).some(m=>m.vid);
-function arOf(m){return(m.img.videoWidth||m.img.width)/(m.img.videoHeight||m.img.height)||.5625}
+function arOf(m){m.img._ct=m.crop||0;/* 'Hide status bar' cuts this much off the top */return(m.img.videoWidth||m.img.width)/((m.img.videoHeight||m.img.height)*(1-m.img._ct))||.5625}
+const cyOf=(m,y)=>(y-(m.crop||0))/(1-(m.crop||0));/* a y on the whole picture → y on the shown (cut) picture */
 /* one framed photo/clip centred at (mx,my), fitted inside fw0 x fh0; t = seconds since it starts entering */
 let shadeRGB='0,0,0';const rgbOf=h=>{const n=parseInt((h||'#000000').slice(1),16);return`${n>>16&255},${n>>8&255},${n&255}`};
 const partsOf=m=>m.pops||(m.pop?[m.pop]:[]);
@@ -511,13 +514,13 @@ function frame(m,t,sc,mx,my,fw0,fh0,rot,anim,side,scrim){const ar=arOf(m);let fh
     cx.save();for(let q=8;q>=1;q--){cx.save();cx.translate(sg*th*q/8,th*q/16);outer();cx.fillStyle=FRM?`rgb(${10+q*3},${9+q*3},${14+q*3})`:`rgba(0,0,0,${.07+q*.02})`;cx.fill();cx.restore()}cx.restore()}
   if(FRM){cx.save();cx.shadowColor='rgba(0,0,0,.35)';cx.shadowBlur=60;cx.shadowOffsetY=26;rr(cx,-fw/2-pad,-fh/2-pad,fw+2*pad,fh+2*pad,R+pad);cx.fillStyle='#14121a';cx.fill();cx.restore();
     rr(cx,-fw/2,-fh/2,fw,fh,R);cx.clip();cx.fillStyle='#000';cx.fillRect(-fw/2,-fh/2,fw,fh);cover(cx,m.img,-fw/2,-fh/2,fw,fh,m.vid?1:1+.05*clamp(t/sc.d))}
-  else{/* no frame: exactly as uploaded, square corners, see-through PNGs stay see-through */cx.beginPath();cx.rect(-fw/2,-fh/2,fw,fh);cx.clip();cx.drawImage(m.img,-fw/2,-fh/2,fw,fh)}
+  else{/* no frame: exactly as uploaded, square corners, see-through PNGs stay see-through */cx.beginPath();cx.rect(-fw/2,-fh/2,fw,fh);cx.clip();{const iw=m.img.videoWidth||m.img.width,ih=m.img.videoHeight||m.img.height,ct=m.crop||0;cx.drawImage(m.img,0,ih*ct,iw,ih*(1-ct),-fw/2,-fh/2,fw,fh)}}
   if(scrim==='bottom'){const g=cx.createLinearGradient(0,fh*.05,0,fh/2);g.addColorStop(0,`rgba(${shadeRGB},0)`);g.addColorStop(1,`rgba(${shadeRGB},.72)`);cx.fillStyle=g;cx.fillRect(-fw/2,fh*.05,fw,fh*.45)}
   else if(scrim==='top'){const g=cx.createLinearGradient(0,-fh/2,0,-fh*.05);g.addColorStop(0,`rgba(${shadeRGB},.72)`);g.addColorStop(1,`rgba(${shadeRGB},0)`);cx.fillStyle=g;cx.fillRect(-fw/2,-fh/2,fw,fh*.45)}
   else if(scrim==='center'){const g=cx.createLinearGradient(0,-fh*.28,0,fh*.28);g.addColorStop(0,`rgba(${shadeRGB},0)`);g.addColorStop(.5,`rgba(${shadeRGB},.68)`);g.addColorStop(1,`rgba(${shadeRGB},0)`);cx.fillStyle=g;cx.fillRect(-fw/2,-fh*.28,fw,fh*.56)}
   if(ta){/* light sweeping across the tilted card */const pos=.5+Math.sin(ta)/.84,g=cx.createLinearGradient(-fw/2,-fh/2,fw/2,fh/2);
     g.addColorStop(clamp(pos-.25),'rgba(255,255,255,0)');g.addColorStop(clamp(pos),'rgba(255,255,255,.28)');g.addColorStop(clamp(pos+.25),'rgba(255,255,255,0)');cx.fillStyle=g;cx.fillRect(-fw/2,-fh/2,fw,fh)}
-  const tp=ti-(IDLE.pd||0),ip=tp>0?clamp(tp/.35):0,pps=K==='popout'&&ip>0&&!m.vid?partsOf(m):[],pz=FRM?1+.05*clamp(t/sc.d):1;/* the chosen parts pop out: the spots underneath go a little dark */cx.fillStyle=`rgba(0,0,0,${.3*ip})`;for(const pp of pps)cx.fillRect((pp.x-.5)*fw*pz,(pp.y-.5)*fh*pz,pp.w*fw*pz,pp.h*fh*pz);
+  const tp=ti-(IDLE.pd||0),ip=tp>0?clamp(tp/.35):0,pps=K==='popout'&&ip>0&&!m.vid?partsOf(m):[],pz=FRM?1+.05*clamp(t/sc.d):1;/* the chosen parts pop out: the spots underneath go a little dark */cx.fillStyle=`rgba(0,0,0,${.3*ip})`;for(const pp of pps)cx.fillRect((pp.x-.5)*fw*pz,(cyOf(m,pp.y)-.5)*fh*pz,pp.w*fw*pz,pp.h/(1-(m.crop||0))*fh*pz);
   cx.restore();
   if(ta){/* bright rim on the edge facing the light */cx.save();cx.globalAlpha*=a;tf();outer();cx.lineWidth=Math.max(3,fw*.012);const g=cx.createLinearGradient(-fw/2,0,fw/2,0),l=ta>0;
     g.addColorStop(0,`rgba(255,255,255,${l?.05:.85})`);g.addColorStop(1,`rgba(255,255,255,${l?.85:.05})`);cx.strokeStyle=g;cx.shadowColor='rgba(255,255,255,.7)';cx.shadowBlur=18;cx.stroke();cx.restore()}
@@ -525,7 +528,7 @@ function frame(m,t,sc,mx,my,fw0,fh0,rot,anim,side,scrim){const ar=arOf(m);let fh
     g.addColorStop(0,'rgba(255,230,150,.45)');g.addColorStop(.5,'rgba(255,240,180,.8)');g.addColorStop(1,'rgba(255,255,255,1)');
     const pu=.75+.25*Math.sin(ti*3+ph);for(const[lw,bl]of[[fw*.035,70],[fw*.02,30],[fw*.01,10]]){outer();cx.lineWidth=Math.max(2,lw);cx.strokeStyle=g;cx.shadowColor=`rgba(255,235,170,${.9*pu})`;cx.shadowBlur=bl*pu*(W/1080);cx.stroke()}cx.restore()}
   pps.forEach((pp,j)=>{const z=pz,iwd=m.img.width,ihd=m.img.height,s1=1+IDLE.pz*eOut(clamp((tp-j*.25)/.35)),q=ph+j*2.1,
-      cxp=(pp.x+pp.w/2-.5)*fw*z,cyp=(pp.y+pp.h/2-.5)*fh*z-ip*fh*.04+Math.sin(tp*2.2+q)*fh*.018*ip,w0=pp.w*fw*z,h0=pp.h*fh*z,rd=Math.min(w0,h0)*.14;
+      cxp=(pp.x+pp.w/2-.5)*fw*z,cyp=(cyOf(m,pp.y+pp.h/2)-.5)*fh*z-ip*fh*.04+Math.sin(tp*2.2+q)*fh*.018*ip,w0=pp.w*fw*z,h0=pp.h/(1-(m.crop||0))*fh*z,rd=Math.min(w0,h0)*.14;
     cx.save();cx.globalAlpha*=a;tf();cx.translate(cxp,cyp);cx.rotate(.025*Math.sin(tp*1.7+q)*ip);cx.scale(s1,s1);
     cx.save();cx.shadowColor='rgba(0,0,0,.45)';cx.shadowBlur=40*ip;cx.shadowOffsetY=18*ip;rr(cx,-w0/2,-h0/2,w0,h0,rd);cx.fillStyle='#fff';cx.fill();cx.restore();
     rr(cx,-w0/2,-h0/2,w0,h0,rd);cx.save();cx.clip();cx.drawImage(m.img,pp.x*iwd,pp.y*ihd,pp.w*iwd,pp.h*ihd,-w0/2,-h0/2,w0,h0);cx.restore();
@@ -555,7 +558,7 @@ function tapState(ts,ct){/* where the hand is at clip time ct, how far it is pre
     if(!pos)pos=P(fl,exit,eo((ct-fl.t-.22)/.78))}
   let pr=1;for(const q of ts){const d=ct-q.t;if(d>-.14&&d<.18)pr=Math.min(pr,1-.16*Math.sin((d+.14)/.32*Math.PI))}
   return{pos,pr,al}}
-function drawTaps(m,fw,fh){const ts=m.taps.slice().sort((a,b)=>a.t-b.t),ct=m.vid.currentTime,L=Math.min(fw,fh)*.36,X=v=>(v-.5)*fw,Y=v=>(v-.5)*fh;
+function drawTaps(m,fw,fh){const ts=m.taps.slice().sort((a,b)=>a.t-b.t),ct=m.vid.currentTime,L=Math.min(fw,fh)*.36,X=v=>(v-.5)*fw,Y=v=>(cyOf(m,v)-.5)*fh;
   for(const q of ts){const d=ct-q.t;if(d<0||d>.6)continue;const k=d/.6;/* ripple */cx.beginPath();cx.arc(X(q.x),Y(q.y),L*(.06+.22*k),0,Math.PI*2);
     cx.lineWidth=L*.03*(1-k);cx.strokeStyle=`rgba(255,255,255,${.9*(1-k)})`;cx.shadowColor='rgba(0,0,0,.4)';cx.shadowBlur=L*.05;cx.stroke();cx.shadowBlur=0;
     cx.beginPath();cx.arc(X(q.x),Y(q.y),L*.07*(1-k*.5),0,Math.PI*2);cx.fillStyle=`rgba(255,255,255,${.45*(1-k)})`;cx.fill()}
@@ -620,8 +623,8 @@ function shot(sc,u){const sh=S.shots[sc.i];if(!sh)return;shadeRGB=rgbOf(sh.shade
     const its=itemsOf(sh),n=its.length,tall=H>=W,gap=n>1?Math.max(3,6*k):0,pos=sh.ovPos||'top';
     its.forEach((m,q)=>{const bw=tall?W:(W-gap*(n-1))/n,bh=tall?(H-gap*(n-1))/n:H,bx=tall?0:q*(bw+gap),by=tall?q*(bh+gap):0,tq=u-q*.18;if(tq<0)return;
       cx.save();cx.globalAlpha*=clamp(tq/.35);cx.beginPath();cx.rect(bx,by,bw,bh);cx.clip();cx.fillStyle='#000';cx.fillRect(bx,by,bw,bh);
-      const z=1.08-.08*eOut(tq/(sc.d||3));cover(cx,m.vid||m.img,bx,by,bw,bh,z);
-      if(m.vid&&m.taps&&m.taps.length&&(sh.hand||'finger')!=='off'){HAND=sh.hand||'finger';const iw=m.vid.videoWidth||9,ih=m.vid.videoHeight||16,s2=Math.max(bw/iw,bh/ih)*z;cx.translate(bx+bw/2,by+bh/2);drawTaps(m,iw*s2,ih*s2)}cx.restore()});
+      const z=1.08-.08*eOut(tq/(sc.d||3));(m.vid||m.img)._ct=m.crop||0;cover(cx,m.vid||m.img,bx,by,bw,bh,z);
+      if(m.vid&&m.taps&&m.taps.length&&(sh.hand||'finger')!=='off'){HAND=sh.hand||'finger';const iw=m.vid.videoWidth||9,ih=(m.vid.videoHeight||16)*(1-(m.crop||0)),s2=Math.max(bw/iw,bh/ih)*z;cx.translate(bx+bw/2,by+bh/2);drawTaps(m,iw*s2,ih*s2)}cx.restore()});
     if(n>1){cx.fillStyle='#000';for(let q=1;q<n;q++)tall?cx.fillRect(0,q*(H-gap*(n-1))/n+(q-1)*gap,W,gap):cx.fillRect(q*(W-gap*(n-1))/n+(q-1)*gap,0,gap,H)}
     if(cap){const lay=layout(cap,W-160*k,92*k,58*k,3,'head'),m=Math.max(90*vy,botM*.75),ty=pos==='top'?Math.max(90,topM*.8):pos==='center'?H/2-lay.h/2:H-lay.h-m;
       if(sh.shade&&tu>0){const pad=Math.max(120*k,lay.h*.7),y0=ty-pad,y1=ty+lay.h+pad,g=cx.createLinearGradient(0,y0,0,y1);
@@ -747,10 +750,24 @@ function voRow(vo,o,id){vo.textContent='';const vf=document.createElement('input
   if(o.vo){vn.textContent=`${o.voName} · ${o.vo.duration.toFixed(1)} s`;const x=document.createElement('button');x.type='button';x.className='btn small';x.textContent='Remove';x.onclick=()=>{o.vo=null;renderShots();refresh()};vo.append(x)}
   vf.onchange=async()=>{const f=vf.files[0];if(!f)return;vn.textContent='Reading…';try{const a=new(window.AudioContext||window.webkitAudioContext)();o.vo=reg(await a.decodeAudioData(await f.arrayBuffer()),f,'aud');a.close();o.voName=f.name;renderShots();refresh()}catch{vn.textContent='Couldn’t read that audio file'}}}
 function renderShots(){S.shots.forEach(sceneInit);if(typeof SEL==='number'&&SEL>=S.shots.length)SEL=S.shots.length?S.shots.length-1:'intro';bindLook();renderStrip();renderEditor();voRow($('#endVo'),S.end,'voEnd');voRow($('#introVo'),S.intro,'voIntro')}
+/* hold a scene in the strip for half a second, then drag it to a new place */
+let dragJustEnded=false;
+function dragTile(b,i){let tm=0,sx=0,sy=0,on=false,pid=0,to=i;const st=$('#strip');
+  const tiles=()=>[...st.querySelectorAll('.tile[data-si]')],vert=()=>getComputedStyle(st).flexDirection==='column';
+  const mark=()=>{tiles().forEach(t=>t.classList.remove('dropB','dropA'));const ts=tiles().filter(t=>t!==b);if(!ts.length)return;if(to<ts.length)ts[to].classList.add('dropB');else ts[ts.length-1].classList.add('dropA')};
+  const end=ok=>{clearTimeout(tm);if(!on)return;on=false;b.classList.remove('dragging');b.style.transform='';tiles().forEach(t=>t.classList.remove('dropB','dropA'));st.classList.remove('dragOn');
+    dragJustEnded=true;setTimeout(()=>dragJustEnded=false,350);if(ok&&to!==i){const cur=typeof SEL==='number'?S.shots[SEL]:null,[m]=S.shots.splice(i,1);S.shots.splice(to,0,m);if(cur)SEL=S.shots.indexOf(cur);renderShots();refresh();showScene(idxOf(SEL))}};
+  b.addEventListener('pointerdown',e=>{if(e.button>0)return;sx=e.clientX;sy=e.clientY;pid=e.pointerId;clearTimeout(tm);
+    tm=setTimeout(()=>{on=true;to=i;try{b.setPointerCapture(pid)}catch{}b.classList.add('dragging');st.classList.add('dragOn');st.classList.toggle('vert',vert());try{navigator.vibrate&&navigator.vibrate(25)}catch{}mark()},450)});
+  b.addEventListener('pointermove',e=>{if(!on){if(Math.hypot(e.clientX-sx,e.clientY-sy)>8)clearTimeout(tm);return}e.preventDefault();const v=vert(),d=v?e.clientY-sy:e.clientX-sx;b.style.transform=v?`translateY(${d}px) scale(1.08)`:`translateX(${d}px) scale(1.08)`;
+    const ts=tiles().filter(t=>t!==b),p=v?e.clientY:e.clientX;to=ts.filter(t=>{const r=t.getBoundingClientRect();return(v?r.top+r.height/2:r.left+r.width/2)<p}).length;mark();
+    const r=st.getBoundingClientRect(),edge=40;if(v){if(e.clientY<r.top+edge)st.scrollBy(0,-12);else if(e.clientY>r.bottom-edge)st.scrollBy(0,12)}else{if(e.clientX<r.left+edge)st.scrollBy(-12,0);else if(e.clientX>r.right-edge)st.scrollBy(12,0)}});
+  b.addEventListener('pointerup',()=>end(true));b.addEventListener('pointercancel',()=>end(false));b.addEventListener('contextmenu',e=>{if(on||tm)e.preventDefault()})}
+{const st=$('#strip');st.addEventListener('touchmove',e=>{if(st.classList.contains('dragOn'))e.preventDefault()},{passive:false})}
 function renderStrip(){const st=$('#strip');st.textContent='';
   const mk=(cls,lab,cur,fn)=>{const b=document.createElement('button');b.type='button';b.className='tile '+cls;b.setAttribute('aria-current',String(cur));b.setAttribute('aria-label',lab);b.onclick=fn;st.append(b);return b};
   const it=mk('txt'+(S.intro.on?'':' off'),'Opening scene',SEL==='intro',()=>select('intro'));it.textContent='Intro';
-  S.shots.forEach((sh,i)=>{const b=mk('',`Scene ${i+1}`,SEL===i,()=>select(i));const c=document.createElement('canvas');c.width=108;c.height=160;cover(c.getContext('2d'),sh.img,0,0,108,160);const n=document.createElement('span');const nn=itemsOf(sh).length;n.textContent=i+1+(nn>1?' ×'+nn:'')+(hasClip(sh)?' ▸':'');b.append(c,n)});
+  S.shots.forEach((sh,i)=>{const b=mk('',`Scene ${i+1}`,SEL===i,()=>{if(dragJustEnded)return;select(i)});b.dataset.si=i;dragTile(b,i);const c=document.createElement('canvas');c.width=108;c.height=160;cover(c.getContext('2d'),sh.img,0,0,108,160);const n=document.createElement('span');const nn=itemsOf(sh).length;n.textContent=i+1+(nn>1?' ×'+nn:'')+(hasClip(sh)?' ▸':'');b.append(c,n)});
   if(S.shots.length<8){const a=document.createElement('label');a.className='tile add';a.id='addTile';a.htmlFor='shotFile';a.setAttribute('aria-label','Add screenshots or clips');a.textContent='+';st.append(a)}
   const et=mk('txt'+(S.end.on?'':' off'),'Ending scene',SEL==='end',()=>select('end'));et.textContent='End';
   const cur=st.querySelector('[aria-current=true]');cur&&cur.scrollIntoView({block:'nearest',inline:'nearest'})}
@@ -788,8 +805,12 @@ function renderEditor(){const isShot=typeof SEL==='number',o=curOf(SEL),L=o.look
     const its=itemsOf(sh),ib=q('[data-its]');
     its.forEach((m,k)=>{const d=document.createElement('div');d.className='it';const c=document.createElement('canvas');c.width=88;c.height=132;cover(c.getContext('2d'),m.img,0,0,88,132);d.append(c);
       if(its.length>1){const x=document.createElement('button');x.type='button';x.className='itX';x.setAttribute('aria-label',`Remove photo ${k+1}`);x.textContent='×';
-        x.onclick=()=>{if(k===0){const nx=sh.more.shift();['img','vid','start','len','pop','pops','taps'].forEach(f=>sh[f]=nx[f])}else sh.more.splice(k-1,1);renderShots();refresh();go()};d.append(x)}
+        x.onclick=()=>{if(k===0){const nx=sh.more.shift();['img','vid','start','len','pop','pops','taps','crop'].forEach(f=>sh[f]=nx[f])}else sh.more.splice(k-1,1);renderShots();refresh();go()};d.append(x)}
       ib.append(d)});
+    {const cw=document.createElement('div');cw.style.marginTop='10px';its.forEach((m,k)=>{const r=document.createElement('div');const nm=its.length>1?` (${m.vid?'clip':'photo'} ${k+1})`:'';
+        r.innerHTML=`<label class="chk sm"><input type="checkbox"> Hide status bar${nm}</label><div class="row" style="gap:10px;align-items:center;margin:2px 0 6px 30px"><span class="fname" style="margin:0;white-space:nowrap">Cut from top</span><input type="range" min="2" max="12" step="0.5" class="rng" style="flex:1"><span class="fname" style="margin:0;min-width:34px"></span></div>`;
+        const cb=r.querySelector('input[type=checkbox]'),sl=r.querySelector('.rng'),rw=sl.parentNode,lv=rw.lastElementChild;cb.checked=!!m.crop;rw.hidden=!m.crop;sl.value=m.crop?m.crop*100:5;lv.textContent=sl.value+'%';
+        cb.onchange=()=>{m.crop=cb.checked?(+sl.value)/100:0;rw.hidden=!cb.checked;refresh();go()};sl.oninput=()=>{lv.textContent=sl.value+'%';m.crop=(+sl.value)/100;refresh();go()};cw.append(r)});ib.after(cw)}
     if(its.length<3){const af=document.createElement('input');af.type='file';af.accept='image/*,video/*';af.className='hidden';af.id='addIt'+i;const al=document.createElement('label');al.className='it add';al.htmlFor=af.id;al.textContent='+';al.setAttribute('aria-label','Add a photo or clip to this scene');
       af.onchange=async()=>{const f=af.files[0];if(!f)return;try{const m=f.type.startsWith('video/')?await loadClip(f,''):{img:reg(await createImageBitmap(f),f,'img')};delete m.cap;sh.more.push(m);renderShots();refresh();go()}catch(e){console.warn(e)}};ib.append(al,af)}
     q('[data-arr]').hidden=its.length<2||sh.layout==='full';{const oi=q('#ovlIn'),ov=q('[data-ovlv]');oi.value=sh.ovl==null?10:sh.ovl;ov.textContent=oi.value+'%';oi.oninput=()=>{sh.ovl=+oi.value;ov.textContent=oi.value+'%';refresh();go()}}q('#grpPh').ontoggle=e=>{S.phOpen=e.target.open};
@@ -1325,11 +1346,11 @@ const KEEPF=['cap','layout','ovPos','shade','ptr','idle','arr','popSz','popDelay
 async function autoDraft(from){const news=S.shots.slice(from);if(!news.length)return;
   const bar=$('#draftBar'),msg=$('#draftMsg'),und=$('#draftUndo');clearTimeout(autoDraft.t);msg.textContent='Drafting your scenes…';und.hidden=true;bar.hidden=false;
   const snap=news.map(sh=>({sh,f:Object.fromEntries(KEEPF.map(k=>[k,sh[k]])),pops:itemsOf(sh).map(m=>[m,m.pops,m.pop])})),looks=from===0?[S.intro,...S.shots,S.end].map(o=>[o,o.look.bg.type,o.look.bg.c1,o.look.bg.c2,o.look.bg.grad]):[];
-  const caps=new Set(S.shots.slice(0,from).map(x=>x.cap));let n=0,read=0;
+  const nk=t=>String(t||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim(),caps=new Set([...S.shots.slice(0,from).map(x=>x.cap),S.name,S.tagline].filter(Boolean).map(nk));let n=0,read=0;
   for(let k=0;k<news.length;k++){const sh=news[k],gi=from+k;if(!S.shots.includes(sh))continue;const its=itemsOf(sh);
     let lines=null;try{lines=await readText(sh)}catch{}if(lines)read++;
-    if(lines&&lines.length){const best=lines.map(l=>({l,s:capScore(l)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).map(x=>tidyCap(x.l.text)).find(t=>!caps.has(t));if(best)sh.cap=best}
-    caps.add(sh.cap);
+    if(lines&&lines.length){const best=lines.map(l=>({l,s:capScore(l)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).map(x=>tidyCap(x.l.text)).find(t=>!caps.has(nk(t))&&!(S.name&&nk(t).includes(nk(S.name))&&nk(t).length<nk(S.name).length+6));if(best)sh.cap=best}
+    caps.add(nk(sh.cap));
     /* layouts and motions: different from the scene before; Apply to succeeding scenes keeps the look but motions still vary */
     const v=VARIETY[gi%VARIETY.length];{sh.layout=v.layout;sh.ovPos=v.ovPos||sh.ovPos||'top';sh.shade=!!v.shade;sh.ptr=its.length>1?['confetti','roll','rise','drop'][gi%4]:v.ptr;sh.idle=its.length>1&&gi%3===2?'shuffle':v.idle}
     if(its.length>1)sh.arr=['fan','alternate','stagger','aligned'][gi%4];
